@@ -1,7 +1,10 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Wayland._BackgroundEffect
+import QtQuick.Shapes
 import Aurora.Design
+import Aurora.Services
 
 PanelWindow {
     id: dock
@@ -13,32 +16,65 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusiveZone: 0
 
+    // KWin arkaplanı yalnızca bu bölgede bulanıklaştırır: plate'in
+    // yuvarlatılmış dikdörtgeni. Pencerenin geri kalanı şeffaf kalır.
+    // Region yalnızca Rect/Ellipse destekler; yuvarlatılmış köşe için
+    // iki dikdörtgen ve dört köşe elipsi birleştirilir. Düz Rect
+    // kullanılırsa alt köşelerde kare blur taşması görünür.
+    readonly property real plateR: base * Tokens.size.dockPlateRadius
+
+    BackgroundEffect.blurRegion: Region {
+        // Yatay gövde
+        Region {
+            x: plate.x
+            y: plate.y + dock.plateR
+            width: plate.width
+            height: plate.height - dock.plateR * 2
+        }
+        // Dikey gövde
+        Region {
+            x: plate.x + dock.plateR
+            y: plate.y
+            width: plate.width - dock.plateR * 2
+            height: plate.height
+        }
+        // Köşeler
+        Region {
+            shape: RegionShape.Ellipse
+            x: plate.x; y: plate.y
+            width: dock.plateR * 2; height: dock.plateR * 2
+        }
+        Region {
+            shape: RegionShape.Ellipse
+            x: plate.x + plate.width - dock.plateR * 2; y: plate.y
+            width: dock.plateR * 2; height: dock.plateR * 2
+        }
+        Region {
+            shape: RegionShape.Ellipse
+            x: plate.x; y: plate.y + plate.height - dock.plateR * 2
+            width: dock.plateR * 2; height: dock.plateR * 2
+        }
+        Region {
+            shape: RegionShape.Ellipse
+            x: plate.x + plate.width - dock.plateR * 2
+            y: plate.y + plate.height - dock.plateR * 2
+            width: dock.plateR * 2; height: dock.plateR * 2
+        }
+    }
+
     implicitHeight: Tokens.size.dockIconMax + Tokens.size.dockHoverSlack
                   + Tokens.size.dockLiftRoom + Tokens.space.xl
 
-    property var apps: [
-        { name: "Finder",   tint: "#1e88e5", running: true  },
-        { name: "Safari",   tint: "#0a84ff", running: true  },
-        { name: "Mail",     tint: "#1d6ef5", running: true  },
-        { name: "Mesajlar", tint: "#30d158", running: true  },
-        { name: "Takvim",   tint: "#ff453a", running: false },
-        { name: "Notlar",   tint: "#ffd60a", running: false },
-        { name: "Haritalar",tint: "#34c759", running: false },
-        { name: "Fotoğraf", tint: "#ff9f0a", running: true  },
-        { name: "Müzik",    tint: "#e91e63", running: false },
-        { name: "Terminal", tint: "#37474f", running: true  },
-        { name: "Kod",      tint: "#0288d1", running: false },
-        { name: "Ayarlar",  tint: "#607d8b", running: false },
-        { name: "İndirilenler", tint: "#8e8e93", running: false },
-        { name: "Çöp",      tint: "#6d6d70", running: false }
-    ]
-
-    property int splitAt: 12
+    property var apps: Apps.model
+    readonly property int splitAt: Apps.splitAt
 
     readonly property int  base: Tokens.size.dockIcon
     readonly property int  gap:  Tokens.size.dockGap
     readonly property int  pad:  Tokens.size.dockPadding
-    readonly property int  splitGap: Tokens.size.dockSplitGap
+    // Ayırıcı yalnızca sabitlenmiş ve sabitlenmemiş bölüm birlikte
+    // varsa çizilir; yoksa ek boşluk da bırakılmaz.
+    readonly property bool hasSplit: splitAt > 0 && splitAt < apps.length
+    readonly property int  splitGap: hasSplit ? Tokens.size.dockSplitGap : 0
     readonly property real maxScale: Tokens.size.dockIconMax / Tokens.size.dockIcon
     readonly property real reach: Tokens.size.dockReach
 
@@ -52,6 +88,9 @@ PanelWindow {
 
     property real cursor: 0
     property bool active: false
+
+    // Fare hangi ikonun üstünde — tooltip için
+    property int hoverIndex: -1
 
     property real ease: 0
     Behavior on ease {
@@ -148,6 +187,7 @@ PanelWindow {
     property bool lifted: false     // dock dışına çıkarıldı mı
 
     // ── Bırakma (settle) ─────────────────────────────────────────
+    property int  bounceIndex: -1
     property bool settling: false
     property int  lastDragged: -1
     property real settleFromX: 0
@@ -193,31 +233,48 @@ PanelWindow {
 
         width:  dock.plateWidth + dock.layout.total
                 - dock.liftT * (dock.base + dock.gap)
-        height: dock.pad + dock.base + Tokens.size.dockDotBand
+        height: Tokens.size.dockPadY * 2 + dock.base
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.size.dockBottomGap
         x: (dock.width - dock.plateWidth) / 2 - dock.layout.anchor
 
-        Rectangle {
+        // Cam zemin. Kenar ışığı yönlü: üstte parlak, altta sönük —
+        // ışık yukarıdan geliyormuş gibi. Tek renk kenarlık düz ve
+        // yapay duruyordu.
+        Item {
             anchors.fill: parent
-            radius: dock.base * Tokens.size.dockPlateRadius
-            color: Tokens.color.glass
-            border.width: 1
-            border.color: Tokens.color.glassBorder
+
+            Rectangle {
+                anchors.fill: parent
+                radius: dock.base * Tokens.size.dockPlateRadius
+                color: Tokens.color.glass
+            }
+
+            // Tek ince kenar. Kademeli/kırpılmış kenarlıklar üst üste
+            // binip düz beyaz bir çizgi oluşturuyordu.
+            Rectangle {
+                anchors.fill: parent
+                radius: dock.base * Tokens.size.dockPlateRadius
+                color: "transparent"
+                border.width: 1
+                border.color: Tokens.color.glassBorder
+            }
         }
 
         Rectangle {
             width: 1
-            height: dock.base * 0.82
+            // İkonlardan uzun: plate'in alt bandına kadar iner
+            height: dock.base + Tokens.size.dockDotBand * 0.6
+            visible: dock.splitAt > 0 && dock.splitAt < dock.apps.length
             x: {
-                const i = dock.splitAt
+                const i = Math.max(1, Math.min(dock.apps.length - 1, dock.splitAt))
                 const a = dock.centerOf(i - 1) + dock.sizeOf(i - 1) / 2
                 const b = dock.centerOf(i) - dock.sizeOf(i) / 2
                 return (a + b) / 2
             }
-            y: dock.pad + (dock.base - height) / 2
-            color: Tokens.color.separator
+            y: Tokens.size.dockPadY + (dock.base - height) / 2
+            color: Tokens.color.separatorStrong
         }
 
         Repeater {
@@ -255,7 +312,7 @@ PanelWindow {
                 }
                 y: {
                     const target = held ? dock.dragCY - size / 2
-                                        : dock.pad + dock.base - size
+                                        : Tokens.size.dockPadY + dock.base - size
                     if (!settlingMe) return target
                     return dock.settleFromY
                          + (target - dock.settleFromY) * dock.settleT
@@ -266,23 +323,94 @@ PanelWindow {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width * Tokens.size.dockIconRadius
-                    color: slot.modelData.tint
+                // Uygulama açılırken zıplama (macOS'taki gibi)
+                property real bounce: 0
 
+                // Uygulama yeni açıldığında dock bounceIndex'i bu ikona
+                // ayarlar; animasyon bitince sıfırlanır.
+                Connections {
+                    target: dock
+                    function onBounceIndexChanged() {
+                        if (dock.bounceIndex === slot.index) bounceAnim.restart()
+                    }
+                }
+
+                SequentialAnimation {
+                    id: bounceAnim
+                    loops: 2
+                    onFinished: if (dock.bounceIndex === slot.index)
+                                    dock.bounceIndex = -1
+                    NumberAnimation {
+                        target: slot; property: "bounce"; to: 1
+                        duration: 260; easing.type: Easing.OutQuad
+                    }
+                    NumberAnimation {
+                        target: slot; property: "bounce"; to: 0
+                        duration: 260; easing.type: Easing.InQuad
+                    }
+                }
+
+                // Ortak ikon kabı: farklı şekillerdeki sistem ikonları
+                // aynı squircle karenin içine oturtulur, böylece dock
+                // boyunca tutarlı görünür.
+                Item {
+                    id: tile
+                    anchors.fill: parent
+                    anchors.bottomMargin: slot.bounce * Tokens.size.dockBounce
+                    anchors.topMargin: -slot.bounce * Tokens.size.dockBounce
+
+                    // Yumuşak gölge: yalnızca aşağı doğru kayar, kabın
+                    // sınırlarını genişletmez — yoksa alt boşluk dar görünür.
                     Rectangle {
                         anchors.fill: parent
-                        radius: parent.radius
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.14)
+                        anchors.topMargin: Tokens.size.dockTileShadowSpread
+                        radius: width * Tokens.size.dockIconRadius
+                        color: Tokens.color.tileShadow
+                        opacity: 0.6
+                    }
+
+                    Rectangle {
+                        id: tileBg
+                        anchors.fill: parent
+                        radius: width * Tokens.size.dockIconRadius
+
+                        // Tepede saf beyaz, altta hafif gri
+                        gradient: Gradient {
+                            GradientStop { position: 0.0
+                                color: Tokens.color.tileTop }
+                            GradientStop { position: 1.0
+                                color: Tokens.color.tileBottom }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Tokens.color.tileBorder
+                        }
+                    }
+
+                    Image {
+                        id: iconImg
+                        anchors.centerIn: parent
+                        width:  parent.width  * Tokens.size.dockIconInset
+                        height: parent.height * Tokens.size.dockIconInset
+
+                        source: slot.modelData.icon || ""
+                        sourceSize.width: Tokens.size.dockIconMax
+                        sourceSize.height: Tokens.size.dockIconMax
+                        smooth: true
+                        mipmap: true
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
                     }
 
                     Text {
                         anchors.centerIn: parent
+                        visible: iconImg.status !== Image.Ready
                         text: slot.modelData.name.charAt(0)
-                        color: "white"
+                        color: Tokens.color.text
                         font {
                             family:    Tokens.font.family
                             pixelSize: parent.height * 0.42
@@ -294,20 +422,209 @@ PanelWindow {
                 // Çalışan uygulama göstergesi. İkonun çocuğu olduğu için
                 // konumu her animasyonda ikonla birebir aynı kalır.
                 Rectangle {
-                    visible: slot.modelData.running && !slot.held
+                    visible: Apps.isRunning(slot.modelData) && !slot.held
                     width:  Tokens.size.dockDot
                     height: Tokens.size.dockDot
                     radius: width / 2
-                    color: Tokens.color.text
-                    opacity: 0.85
+                    color: Tokens.color.runningDot
 
+                    // İkonun alt kenarından sabit mesafe
                     x: (slot.width - width) / 2
-                    y: slot.height + (plate.height - dock.pad - dock.base)
-                       - Tokens.size.dockDotBand / 2 - height / 2
+                    y: slot.height + Tokens.size.dockDotGap
                 }
             }
         }
 
+    }
+
+    // ── Tooltip ──────────────────────────────────────────────────
+    Item {
+        id: tip
+
+        readonly property bool show:
+            dock.hoverIndex >= 0 && dock.dragIndex < 0
+            && dock.hoverIndex < dock.apps.length
+
+        // Metin hoverIndex değiştikçe anında güncellenir; yalnızca
+        // dock'tan çıkarken (show false) son değeri korur, böylece
+        // fade out sırasında yazı silinmiş görünmez.
+        property string label: ""
+
+        Connections {
+            target: dock
+            function onHoverIndexChanged() {
+                if (dock.hoverIndex >= 0
+                    && dock.hoverIndex < dock.apps.length)
+                    tip.label = dock.apps[dock.hoverIndex].name || ""
+            }
+        }
+
+        visible: opacity > 0.01
+        opacity: show ? 1 : 0
+
+        // Konum animasyonu yok: tooltip hedef ikonun üstünde doğrudan
+        // belirir. Giriş/çıkış yalnızca dikey kayma + solma.
+        // Solma yavaş; küçülme ve kayma daha erken biter, böylece
+        // tooltip yok olmadan önce ufaldığı görülür.
+        Behavior on opacity {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        // Kaybolurken ikona doğru küçülerek iner, belirirken aynı
+        // yoldan büyüyerek çıkar.
+        // scale ve transform birlikte kullanılınca scale göz ardı
+        // ediliyordu; ikisi de tek transform listesinde tanımlanır.
+        property real t: show ? 1 : 0
+        Behavior on t {
+            NumberAnimation { duration: 105; easing.type: Easing.OutCubic }
+        }
+
+        readonly property real sc:
+            Tokens.size.dockTipShrink
+            + (1 - Tokens.size.dockTipShrink) * t
+
+        transform: [
+            Scale {
+                origin.x: tip.width / 2
+                origin.y: tip.height
+                xScale: tip.sc
+                yScale: tip.sc
+            },
+            Translate {
+                y: (1 - tip.t) * Tokens.size.dockTipRise
+            }
+        ]
+
+        width:  text.implicitWidth + Tokens.space.md * 2
+        height: text.implicitHeight + Tokens.space.sm * 2 + arrowH
+
+        // Son geçerli konum saklanır; hoverIndex -1 olunca tooltip
+        // sıfıra atlayıp sağa kaymasın diye x bağlaması yerine
+        // doğrudan atama kullanılır.
+
+        // İkonun gerçek merkezini izler — nokta gibi, ikon nereye
+        // giderse tooltip de oraya.
+        readonly property Item icon:
+            dock.hoverIndex >= 0 ? icons.itemAt(dock.hoverIndex) : null
+
+        // icon henüz hazır değilse dinlenme konumu kullanılır; 0'a
+        // düşerse tooltip sol kenardan kayarak gelir.
+        // Son geçerli merkez saklanır: hoverIndex -1 olduğunda tooltip
+        // ortaya kaymaz, bulunduğu yerde solar.
+        property real center: 0
+
+        function syncCenter() {
+            if (icon) center = plate.x + icon.x + icon.width / 2
+            else if (dock.hoverIndex >= 0)
+                center = (dock.width - dock.plateWidth) / 2
+                       + dock.homeCenter(dock.hoverIndex)
+        }
+
+        onIconChanged: { syncCenter(); syncY() }
+
+        Connections {
+            target: plate
+            function onXChanged() { tip.syncCenter() }
+            function onYChanged() { tip.syncY() }
+        }
+        Connections {
+            target: dock
+            function onLayoutChanged() { tip.syncCenter(); tip.syncY() }
+        }
+
+        x: Math.max(Tokens.space.sm,
+           Math.min(dock.width - width - Tokens.space.sm, center - width / 2))
+
+        function place() {}
+
+        Connections {
+            target: dock
+            function onHoverIndexChanged() { tip.place() }
+        }
+        Connections {
+            target: plate
+            function onXChanged() { tip.place() }
+        }
+        onWidthChanged: place()
+        // İkonun üst kenarını izler: ikon büyüyünce tooltip yukarı,
+        // küçülünce aşağı iner. Zıplama da bu değere dahildir.
+        property real anchorY: 0
+
+        function syncY() {
+            if (icon)
+                anchorY = plate.y + icon.y
+                        - icon.bounce * Tokens.size.dockBounce
+        }
+
+        y: anchorY - height - Tokens.size.dockTipGap
+
+        readonly property real arrowH: Tokens.size.dockTipArrow
+
+        // Baloncuk ve ok tek bir yol olarak çizilir; ayrı parçalar
+        // birleştirildiğinde aradaki kenarlık dikişi görünüyordu.
+        Shape {
+            id: bubble
+            anchors.fill: parent
+            antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+
+            readonly property real w: tip.width
+            readonly property real h: tip.height - tip.arrowH
+            readonly property real r: Tokens.radius.md
+            readonly property real aw: tip.arrowH * 2
+            readonly property real ah: tip.arrowH
+            readonly property real ax: (w - aw) / 2
+
+            ShapePath {
+                strokeWidth: 1
+                strokeColor: Tokens.color.tipBorder
+                fillColor: Tokens.color.tipBg
+                joinStyle: ShapePath.RoundJoin
+
+                startX: bubble.r; startY: 0
+
+                PathLine { x: bubble.w - bubble.r; y: 0 }
+                PathArc {
+                    x: bubble.w; y: bubble.r
+                    radiusX: bubble.r; radiusY: bubble.r
+                }
+                PathLine { x: bubble.w; y: bubble.h - bubble.r }
+                PathArc {
+                    x: bubble.w - bubble.r; y: bubble.h
+                    radiusX: bubble.r; radiusY: bubble.r
+                }
+
+                // Ok: sağdan gelip aşağı iner, tepeye çıkar
+                PathLine { x: bubble.ax + bubble.aw; y: bubble.h }
+                PathLine { x: bubble.ax + bubble.aw / 2
+                           y: bubble.h + bubble.ah }
+                PathLine { x: bubble.ax; y: bubble.h }
+
+                PathLine { x: bubble.r; y: bubble.h }
+                PathArc {
+                    x: 0; y: bubble.h - bubble.r
+                    radiusX: bubble.r; radiusY: bubble.r
+                }
+                PathLine { x: 0; y: bubble.r }
+                PathArc {
+                    x: bubble.r; y: 0
+                    radiusX: bubble.r; radiusY: bubble.r
+                }
+            }
+        }
+
+        Text {
+            id: text
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: (tip.height - tip.arrowH - implicitHeight) / 2
+            text: tip.label
+            color: Tokens.color.text
+            font {
+                family:    Tokens.font.family
+                pixelSize: Tokens.font.body
+                weight:    Tokens.font.weightMedium
+            }
+        }
     }
 
     MouseArea {
@@ -345,7 +662,8 @@ PanelWindow {
             const lx = e.x - originX
             const ly = e.y - plate.y
 
-            if (candidate >= 0 && dock.dragIndex < 0
+            // Sürükleme yalnızca düğme basılıyken başlayabilir
+            if (pressed && candidate >= 0 && dock.dragIndex < 0
                 && Math.hypot(e.x - pressX, e.y - pressY)
                    > Tokens.size.dockDragThreshold) {
                 dock.grabDX = e.x - (plate.x + dock.centerOf(dock.order(candidate)))
@@ -391,11 +709,33 @@ PanelWindow {
 
             dock.cursor = lx
             dock.active = inside
+            // İkonlar arası boşlukta hoverIndex -1 olur; tooltip hemen
+            // kapanmasın diye kısa bir gecikmeyle sıfırlanır.
+            const hit = inside ? slotAt(e.x - plate.x, ly) : -1
+            if (hit >= 0) {
+                hoverClear.stop()
+                dock.hoverIndex = hit
+            } else if (dock.hoverIndex >= 0) {
+                hoverClear.restart()
+            }
         }
 
         onReleased: (e) => {
+            // Sürükleme başlamadıysa bu bir tıklamadır
+            if (dock.dragIndex < 0) {
+                const hit = candidate
+                candidate = -1
+                pressX = 0
+                pressY = 0
+                if (hit >= 0) {
+                    const item = dock.apps[hit]
+                    if (Apps.activate(item)) dock.bounceIndex = hit
+                }
+                return
+            }
             candidate = -1
-            if (dock.dragIndex < 0) return
+            pressX = 0
+            pressY = 0
 
             dock.settleFromSize = dock.heldSize
             dock.settleFromX = dock.dragScreenX - plate.x - dock.heldSize / 2
@@ -436,6 +776,16 @@ PanelWindow {
             settleOff.restart()
         }
 
-        onExited: if (dock.dragIndex < 0) dock.active = false
+        onExited: {
+            if (dock.dragIndex < 0) dock.active = false
+            hoverClear.stop()
+            dock.hoverIndex = -1
+        }
+
+        Timer {
+            id: hoverClear
+            interval: Tokens.size.dockTipGrace
+            onTriggered: dock.hoverIndex = -1
+        }
     }
 }

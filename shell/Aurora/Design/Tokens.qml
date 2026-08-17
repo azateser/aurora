@@ -4,7 +4,7 @@ import QtQuick
 QtObject {
     id: root
 
-    property bool dark: true
+    property bool dark: false
 
     readonly property QtObject color: QtObject {
         readonly property color surface:        root.dark ? "#1c1c1e" : "#f2f2f7"
@@ -12,9 +12,19 @@ QtObject {
         readonly property color surfaceOverlay: root.dark ? "#3a3a3c" : "#ffffff"
 
         readonly property color glass:       root.dark ? Qt.rgba(0.11, 0.11, 0.12, 0.72)
-                                                       : Qt.rgba(1.00, 1.00, 1.00, 0.68)
+                                                       : Qt.rgba(1.00, 1.00, 1.00, 0.26)
         readonly property color glassBorder: root.dark ? Qt.rgba(1, 1, 1, 0.10)
-                                                       : Qt.rgba(0, 0, 0, 0.08)
+                                                       : Qt.rgba(1, 1, 1, 0.28)
+
+        // Yönlü kenar ışığı: üstte parlak, altta gölge
+        readonly property color glassEdgeTop:    root.dark ? Qt.rgba(1, 1, 1, 0.22)
+                                                           : Qt.rgba(1, 1, 1, 0.85)
+        readonly property color glassEdgeMid:    root.dark ? Qt.rgba(1, 1, 1, 0.07)
+                                                           : Qt.rgba(1, 1, 1, 0.35)
+        readonly property color glassEdgeBottom: root.dark ? Qt.rgba(0, 0, 0, 0.18)
+                                                           : Qt.rgba(0, 0, 0, 0.10)
+        readonly property color glassSheen:      root.dark ? Qt.rgba(1, 1, 1, 0.14)
+                                                           : Qt.rgba(1, 1, 1, 0.65)
 
         readonly property color text:          root.dark ? "#ffffff" : "#000000"
         readonly property color textSecondary: Qt.rgba(root.color.text.r, root.color.text.g,
@@ -31,6 +41,28 @@ QtObject {
 
         readonly property color separator: Qt.rgba(root.color.text.r, root.color.text.g,
                                                    root.color.text.b, 0.12)
+
+        // Tooltip
+        readonly property color tipBg:     root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.96)
+                                                     : Qt.rgba(1, 1, 1, 0.96)
+        readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.12)
+                                                     : Qt.rgba(0, 0, 0, 0.10)
+
+        // Dock ikon kabı
+        readonly property color tileTop:    root.dark ? "#3a3a3c" : "#ffffff"
+        readonly property color tileBottom: root.dark ? "#2c2c2e" : "#ececec"
+        readonly property color tileSheen:  root.dark ? Qt.rgba(1, 1, 1, 0.10)
+                                                      : Qt.rgba(1, 1, 1, 0.30)
+        readonly property color tileBorder: root.dark ? Qt.rgba(1, 1, 1, 0.10)
+                                                      : Qt.rgba(1, 1, 1, 0.35)
+        readonly property color tileShadow: root.dark ? Qt.rgba(0, 0, 0, 0.22)
+                                                      : Qt.rgba(0, 0, 0, 0.08)
+
+        // Dock ayırıcısı — ikonlardan uzun ve belirgin
+        readonly property color separatorStrong: root.dark ? Qt.rgba(1, 1, 1, 0.30)
+                                                           : Qt.rgba(0, 0, 0, 0.38)
+
+        readonly property color runningDot: root.dark ? "#e8ecf5" : "#01132f"
     }
 
     readonly property QtObject space: QtObject {
@@ -84,17 +116,27 @@ QtObject {
     readonly property QtObject size: QtObject {
         readonly property int barHeight:    28
 
-        readonly property int  dockIcon:       48
-        readonly property int  dockIconMax:    90
-        readonly property real dockIconRadius:  0.2237
-        readonly property real dockPlateRadius: 0.33
-        readonly property int  dockPadding:    6
-        readonly property int  dockGap:        11
+        readonly property int  dockIcon:       50
+        readonly property int  dockIconMax:    93
+        readonly property real dockIconRadius:  0.2364
+        readonly property real dockIconInset:   0.72
+        readonly property real dockPlateRadius: 0.5091
+        readonly property int  dockPadding:    14   // yatay (sol/sağ)
+        readonly property int  dockPadY:      15   // dikey (üst/alt), eşit
+        readonly property int  dockGap:        16
         readonly property int  dockSplitGap:   18
         readonly property int  dockReach:      215
         readonly property real dockCurve:      1.15
         readonly property int  dockDot:        4
-        readonly property int  dockDotBand:    10
+        readonly property int  dockDotGap:     6
+        readonly property int  dockTileShadowSpread: 2
+        readonly property int  dockTipGap:    12
+        readonly property int  dockTipArrow:  6
+        readonly property int  dockTipRise:   10
+        readonly property int  dockTipGrace:  80
+        readonly property real dockTipShrink: 0.70
+        readonly property int  dockDotBand:    15   // = dockPadY
+        readonly property int  dockBounce:     14
         readonly property int  dockBottomGap:  5
         readonly property int  dockHoverSlack: 28
         readonly property int  dockEnterLead:  18
