@@ -75,11 +75,19 @@ PanelWindow {
         const centers = new Array(n)
         let run = 0
 
-        // Yuva -> kaynak ikon eşlemesi (order() ile tutarlı)
+        // Yuva -> kaynak ikon eşlemesi. order() her ikonu tek bir yuvaya
+        // gönderir; yine de çakışmaya karşı boş yuvalar sırayla doldurulur.
         const src = new Array(n)
         for (let i = 0; i < n; i++) {
             sizes[i] = base * scaleAt(i)
-            src[order(i)] = i
+            const o = Math.max(0, Math.min(n - 1, order(i)))
+            if (src[o] === undefined) src[o] = i
+        }
+        let free = 0
+        for (let i = 0; i < n; i++) {
+            if (src.indexOf(i) >= 0) continue
+            while (src[free] !== undefined) free++
+            src[free] = i
         }
 
         // Yuvaları soldan sağa, oradaki ikonun gerçek boyutuyla yerleştir
@@ -128,29 +136,20 @@ PanelWindow {
         return h + (w - h) * liftT
     }
 
-    property int  dragIndex: -1
-    property int  dropIndex: -1
-
-    property real dropT: 0
-    property bool dropAnim: true
-    Behavior on dropT {
-        enabled: dock.dropAnim
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-    }
-    onDropIndexChanged: dropT = dropIndex
-    property real dragScreenX: 0
-    property real dragCY: 0
-    property real grabDX: 0
+    // ── Sürükleme durumu ─────────────────────────────────────────
+    property int  dragIndex: -1     // sürüklenen ikonun ham indeksi
+    property int  dropIndex: -1     // gideceği yuva
+    property real dragScreenX: 0    // ikon merkezi (pencere koordinatı)
+    property real dragCY: 0         // ikon merkezi (plate, dikey)
+    property real dragHome: 0       // ikon merkezi (sabit referans)
+    property real grabDX: 0         // kavrama ofseti
     property real grabDY: 0
-    property bool lifted: false
-    property real heldSize: base
-    property real frozenAnchor: 0
-    property real dragHome: 0
+    property real heldSize: base    // tutulduğu andaki boyut
+    property bool lifted: false     // dock dışına çıkarıldı mı
+
+    // ── Bırakma (settle) ─────────────────────────────────────────
     property bool settling: false
     property int  lastDragged: -1
-
-    // Bırakma anındaki konum/boyut; settleT 0→1 giderken buradan
-    // hedefe tek eğriyle geçilir.
     property real settleFromX: 0
     property real settleFromY: 0
     property real settleFromSize: 0
@@ -222,6 +221,7 @@ PanelWindow {
         }
 
         Repeater {
+            id: icons
             model: dock.apps
 
             delegate: Item {
@@ -290,29 +290,24 @@ PanelWindow {
                         }
                     }
                 }
+
+                // Çalışan uygulama göstergesi. İkonun çocuğu olduğu için
+                // konumu her animasyonda ikonla birebir aynı kalır.
+                Rectangle {
+                    visible: slot.modelData.running && !slot.held
+                    width:  Tokens.size.dockDot
+                    height: Tokens.size.dockDot
+                    radius: width / 2
+                    color: Tokens.color.text
+                    opacity: 0.85
+
+                    x: (slot.width - width) / 2
+                    y: slot.height + (plate.height - dock.pad - dock.base)
+                       - Tokens.size.dockDotBand / 2 - height / 2
+                }
             }
         }
 
-        Repeater {
-            model: dock.apps
-
-            delegate: Rectangle {
-                required property var modelData
-                required property int index
-
-                visible: modelData.running && dock.dragIndex !== index
-
-                width:  Tokens.size.dockDot
-                height: Tokens.size.dockDot
-                radius: width / 2
-
-                x: dock.centerOf(dock.order(index)) - width / 2
-                y: plate.height - Tokens.size.dockDotBand / 2 - height / 2
-
-                color: Tokens.color.text
-                opacity: 0.85
-            }
-        }
     }
 
     MouseArea {
@@ -357,11 +352,8 @@ PanelWindow {
                 dock.grabDY = ly - (dock.pad + dock.base
                                     - dock.sizeOf(candidate) / 2)
                 dock.heldSize = dock.sizeOf(candidate)
-                dock.dropAnim = false
                 dock.dropIndex = candidate
-                dock.dropT = candidate
                 dock.dragIndex = candidate
-                dock.dropAnim = true
             }
 
             if (dock.dragIndex >= 0) {
@@ -372,14 +364,21 @@ PanelWindow {
                 dock.cursor = lx
                 dock.active = true
 
-                const dcx = dock.dragScreenX - plate.x
+                // Hedef yuva, sürüklenen ikonun merkezi kaç komşunun
+                // merkezini geçtiğinden bulunur. Eşikler dinlenme
+                // düzeninden alınır; order()'a bağlanırsa dropIndex
+                // kendi kendini besler ve hızlı harekette ikonlar
+                // aynı yuvaya düşer.
                 dock.dragHome = e.x - dock.grabDX - originX
+
+                const step = dock.base + dock.gap
                 let n = 0
-                for (let q = 0; q < dock.apps.length; q++) {
-                    if (q === dock.dragIndex) continue
-                    if (dcx > dock.centerOf(dock.order(q))) n += 1
+                for (let q = 0; q < dock.apps.length - 1; q++) {
+                    const c = dock.pad + q * step + dock.base / 2
+                    if (dock.dragHome > c) n += 1
                 }
-                dock.dropIndex = n
+                dock.dropIndex = Math.max(0,
+                    Math.min(dock.apps.length - 1, n))
                 return
             }
 
