@@ -1,0 +1,335 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Aurora.Design
+
+PanelWindow {
+    id: dock
+
+    anchors { bottom: true; left: true; right: true }
+    color: "transparent"
+
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusiveZone: 0
+
+    implicitHeight: Tokens.size.dockIconMax + Tokens.size.dockHoverSlack
+                  + Tokens.size.dockLiftRoom + Tokens.space.xl
+
+    property var apps: [
+        { name: "Finder",   tint: "#1e88e5", running: true  },
+        { name: "Safari",   tint: "#0a84ff", running: true  },
+        { name: "Mail",     tint: "#1d6ef5", running: true  },
+        { name: "Mesajlar", tint: "#30d158", running: true  },
+        { name: "Takvim",   tint: "#ff453a", running: false },
+        { name: "Notlar",   tint: "#ffd60a", running: false },
+        { name: "Haritalar",tint: "#34c759", running: false },
+        { name: "Fotoğraf", tint: "#ff9f0a", running: true  },
+        { name: "Müzik",    tint: "#e91e63", running: false },
+        { name: "Terminal", tint: "#37474f", running: true  },
+        { name: "Kod",      tint: "#0288d1", running: false },
+        { name: "Ayarlar",  tint: "#607d8b", running: false },
+        { name: "İndirilenler", tint: "#8e8e93", running: false },
+        { name: "Çöp",      tint: "#6d6d70", running: false }
+    ]
+
+    property int splitAt: 12
+
+    readonly property int  base: Tokens.size.dockIcon
+    readonly property int  gap:  Tokens.size.dockGap
+    readonly property int  pad:  Tokens.size.dockPadding
+    readonly property int  splitGap: Tokens.size.dockSplitGap
+    readonly property real maxScale: Tokens.size.dockIconMax / Tokens.size.dockIcon
+    readonly property real reach: Tokens.size.dockReach
+
+    readonly property real plateWidth:
+        apps.length * base + (apps.length - 1) * gap + pad * 2 + splitGap
+
+    function homeX(i) {
+        return pad + i * (base + gap) + (i >= splitAt ? splitGap : 0)
+    }
+    function homeCenter(i) { return homeX(i) + base / 2 }
+
+    property real cursor: 0
+    property bool active: false
+
+    property real ease: 0
+    Behavior on ease {
+        SmoothedAnimation { velocity: 6; duration: 240 }
+    }
+    onActiveChanged: ease = active ? 1 : 0
+
+    function scaleAt(i) {
+        if (ease <= 0.001) return 1.0
+
+        const d = Math.abs(cursor - homeCenter(i))
+        if (d >= reach) return 1.0
+        const raw = (1 - Math.cos((1 - d / reach) * Math.PI)) / 2
+        return 1.0 + (maxScale - 1.0) * Math.pow(raw, Tokens.size.dockCurve) * ease
+    }
+
+    readonly property var layout: {
+        const n = apps.length
+        const sizes = new Array(n)
+        const centers = new Array(n)
+        let run = 0
+
+        for (let i = 0; i < n; i++) {
+            sizes[i] = base * scaleAt(i)
+
+            const gone = (dragIndex >= 0 && i === dragIndex)
+            const extra = gone ? (heldSize - base) * (1 - liftT)
+                               : (sizes[i] - base)
+
+            centers[i] = homeCenter(i) + run + (sizes[i] - base) / 2
+
+            run += extra
+            if (gone) run -= liftT * (base + gap)
+        }
+
+        const first = homeCenter(0)
+        const last  = homeCenter(n - 1)
+        const t = Math.max(0, Math.min(1, (cursor - first) / (last - first)))
+
+        return { sizes: sizes, centers: centers, total: run, anchor: run * t }
+    }
+
+    function centerOf(i) { return layout.centers[i] }
+    function sizeOf(i)   { return layout.sizes[i] }
+
+    property int  dragIndex: -1
+    property int  dropIndex: -1
+    property real dragScreenX: 0
+    property real dragCY: 0
+    property real grabDX: 0
+    property real grabDY: 0
+    property bool lifted: false
+    readonly property real heldSize: base * maxScale
+
+    property real liftT: 0
+    Behavior on liftT {
+        SmoothedAnimation { velocity: 6; duration: 240 }
+    }
+    onLiftedChanged: liftT = lifted ? 1 : 0
+
+    function order(i) {
+        if (dragIndex < 0) return i
+        if (lifted) return i
+        if (i === dragIndex) return dropIndex
+
+        const p = (i < dragIndex) ? i : i - 1
+        return (p < dropIndex) ? p : p + 1
+    }
+
+    Item {
+        id: plate
+
+        width:  dock.plateWidth + dock.layout.total
+                - dock.liftT * (dock.base + dock.gap)
+        height: dock.pad + dock.base + Tokens.size.dockDotBand
+
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Tokens.size.dockBottomGap
+        x: (dock.width - dock.plateWidth) / 2 - dock.layout.anchor
+
+        Rectangle {
+            anchors.fill: parent
+            radius: dock.base * Tokens.size.dockPlateRadius
+            color: Tokens.color.glass
+            border.width: 1
+            border.color: Tokens.color.glassBorder
+        }
+
+        Rectangle {
+            width: 1
+            height: dock.base * 0.82
+            x: {
+                const i = dock.splitAt
+                const a = dock.centerOf(i - 1) + dock.sizeOf(i - 1) / 2
+                const b = dock.centerOf(i) - dock.sizeOf(i) / 2
+                return (a + b) / 2
+            }
+            y: dock.pad + (dock.base - height) / 2
+            color: Tokens.color.separator
+        }
+
+        Repeater {
+            model: dock.apps
+
+            delegate: Item {
+                id: slot
+                required property var modelData
+                required property int index
+
+                readonly property bool held: dock.dragIndex === index
+                readonly property real size:
+                    held ? dock.heldSize : dock.sizeOf(index)
+
+                width:  size
+                height: size
+                z: held ? 10 : 0
+
+                x: held ? dock.dragScreenX - plate.x - size / 2
+                        : dock.centerOf(dock.order(index)) - size / 2
+                y: held ? dock.dragCY - size / 2
+                        : dock.pad + dock.base - size
+
+                Behavior on x {
+                    enabled: !slot.held && dock.dragIndex >= 0
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width * Tokens.size.dockIconRadius
+                    color: slot.modelData.tint
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.14)
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: slot.modelData.name.charAt(0)
+                        color: "white"
+                        font {
+                            family:    Tokens.font.family
+                            pixelSize: parent.height * 0.42
+                            weight:    Tokens.font.weightSemibold
+                        }
+                    }
+                }
+            }
+        }
+
+        Repeater {
+            model: dock.apps
+
+            delegate: Rectangle {
+                required property var modelData
+                required property int index
+
+                visible: modelData.running && dock.dragIndex !== index
+
+                width:  Tokens.size.dockDot
+                height: Tokens.size.dockDot
+                radius: width / 2
+
+                x: dock.centerOf(dock.order(index)) - width / 2
+                y: plate.height - Tokens.size.dockDotBand / 2 - height / 2
+
+                color: Tokens.color.text
+                opacity: 0.85
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+
+        readonly property real originX: (dock.width - dock.plateWidth) / 2
+
+        property real pressX: 0
+        property real pressY: 0
+        property int  candidate: -1
+
+        function slotAt(lx, ly) {
+            for (let i = 0; i < dock.apps.length; i++) {
+                const sz = dock.sizeOf(i)
+                const c  = dock.centerOf(dock.order(i))
+                const top = dock.pad + dock.base - sz
+                if (lx >= c - sz / 2 && lx <= c + sz / 2
+                 && ly >= top && ly <= dock.pad + dock.base) return i
+            }
+            return -1
+        }
+
+        onPressed: (e) => {
+            const lx = e.x - plate.x
+            const ly = e.y - plate.y
+            candidate = slotAt(lx, ly)
+            if (candidate < 0) return
+            pressX = e.x
+            pressY = e.y
+        }
+
+        onPositionChanged: (e) => {
+            const lx = e.x - originX
+            const ly = e.y - plate.y
+
+            if (candidate >= 0 && dock.dragIndex < 0
+                && Math.hypot(e.x - pressX, e.y - pressY)
+                   > Tokens.size.dockDragThreshold) {
+                dock.grabDX = e.x - (plate.x + dock.centerOf(dock.order(candidate)))
+                dock.grabDY = ly - (dock.pad + dock.base
+                                    - dock.sizeOf(candidate) / 2)
+                dock.dropIndex = candidate
+                dock.dragIndex = candidate
+            }
+
+            if (dock.dragIndex >= 0) {
+                dock.dragScreenX = e.x - dock.grabDX
+                dock.dragCY = ly - dock.grabDY
+                dock.lifted = ly < 0
+
+                dock.cursor = lx
+                dock.active = true
+
+                if (dock.lifted) return
+
+                const dcx = dock.dragScreenX - originX
+                let n = 0
+                for (let q = 0; q < dock.apps.length; q++) {
+                    if (q === dock.dragIndex) continue
+                    const p = (q < dock.dragIndex) ? q : q - 1
+                    const c = dock.pad + p * (dock.base + dock.gap)
+                            + dock.base / 2
+                    if (dcx > c) n += 1
+                }
+                dock.dropIndex = n
+                return
+            }
+
+            const top = dock.active
+                      ? dock.pad + dock.base - Tokens.size.dockIconMax
+                      : dock.pad - Tokens.size.dockEnterLead
+
+            const inside = ly >= top && ly <= plate.height
+                        && lx >= 0 && lx <= dock.plateWidth
+
+            dock.cursor = lx
+            dock.active = inside
+        }
+
+        onReleased: (e) => {
+            candidate = -1
+            if (dock.dragIndex < 0) return
+
+            if (!dock.lifted && dock.dropIndex !== dock.dragIndex) {
+                const next = dock.apps.slice()
+                const item = next.splice(dock.dragIndex, 1)[0]
+                next.splice(dock.dropIndex, 0, item)
+
+                if (dock.dragIndex < dock.splitAt && dock.dropIndex >= dock.splitAt)
+                    dock.splitAt -= 1
+                else if (dock.dragIndex >= dock.splitAt && dock.dropIndex < dock.splitAt)
+                    dock.splitAt += 1
+
+                dock.apps = next
+            }
+
+            dock.cursor = e.x - originX
+            dock.dragIndex = -1
+            dock.dropIndex = -1
+            dock.lifted = false
+        }
+
+        onExited: if (dock.dragIndex < 0) dock.active = false
+    }
+}
