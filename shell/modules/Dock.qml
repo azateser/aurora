@@ -55,7 +55,7 @@ PanelWindow {
 
     property real ease: 0
     Behavior on ease {
-        SmoothedAnimation { velocity: 6; duration: 240 }
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
     onActiveChanged: ease = active ? 1 : 0
 
@@ -147,21 +147,36 @@ PanelWindow {
     property real frozenAnchor: 0
     property real dragHome: 0
     property bool settling: false
+    property int  lastDragged: -1
+
+    // Bırakma anındaki konum/boyut; settleT 0→1 giderken buradan
+    // hedefe tek eğriyle geçilir.
+    property real settleFromX: 0
+    property real settleFromY: 0
+    property real settleFromSize: 0
+
+    property real settleT: 1
+    property bool settleAnim: true
+    Behavior on settleT {
+        enabled: dock.settleAnim
+        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+    }
+
+    Timer {
+        id: settleGo
+        interval: 1
+        onTriggered: dock.settleT = 1
+    }
 
     Timer {
         id: settleOff
-        interval: 32
+        interval: 280
         onTriggered: dock.settling = false
     }
 
     property real liftT: 0
     Behavior on liftT {
-        SpringAnimation {
-            spring: 4.5
-            damping: 1.0
-            mass: 1.0
-            epsilon: 0.001
-        }
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
     onLiftedChanged: liftT = lifted ? 1 : 0
 
@@ -215,22 +230,39 @@ PanelWindow {
                 required property int index
 
                 readonly property bool held: dock.dragIndex === index
-                readonly property real size: {
+                readonly property bool settlingMe:
+                    dock.settling && dock.lastDragged === index
+
+                property real size: {
                     dock.dragHome; dock.liftT; dock.cursor; dock.ease
-                    return held ? dock.heldSize : dock.drawSize(index)
+                    const target = held ? dock.heldSize : dock.drawSize(index)
+                    if (!settlingMe) return target
+                    return dock.settleFromSize
+                         + (target - dock.settleFromSize) * dock.settleT
                 }
 
                 width:  size
                 height: size
                 z: held ? 10 : 0
 
-                x: held ? dock.dragScreenX - plate.x - size / 2
+                x: {
+                    const target = held
+                        ? dock.dragScreenX - plate.x - size / 2
                         : dock.centerOf(dock.order(index)) - size / 2
-                y: held ? dock.dragCY - size / 2
-                        : dock.pad + dock.base - size
+                    if (!settlingMe) return target
+                    return dock.settleFromX
+                         + (target - dock.settleFromX) * dock.settleT
+                }
+                y: {
+                    const target = held ? dock.dragCY - size / 2
+                                        : dock.pad + dock.base - size
+                    if (!settlingMe) return target
+                    return dock.settleFromY
+                         + (target - dock.settleFromY) * dock.settleT
+                }
 
                 Behavior on x {
-                    enabled: !slot.held && dock.dragIndex >= 0 && !dock.settling
+                    enabled: !slot.held && dock.dragIndex >= 0
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
@@ -366,7 +398,16 @@ PanelWindow {
             candidate = -1
             if (dock.dragIndex < 0) return
 
+            dock.settleFromSize = dock.heldSize
+            dock.settleFromX = dock.dragScreenX - plate.x - dock.heldSize / 2
+            dock.settleFromY = dock.dragCY - dock.heldSize / 2
+            dock.settleAnim = false
+            dock.settleT = 0
+            dock.settleAnim = true
+            settleGo.restart()
+
             dock.settling = true
+            dock.lastDragged = dock.lifted ? dock.dragIndex : dock.dropIndex
 
             if (!dock.lifted && dock.dropIndex !== dock.dragIndex) {
                 const next = dock.apps.slice()
@@ -381,10 +422,18 @@ PanelWindow {
                 dock.apps = next
             }
 
-            dock.cursor = e.x - originX
+            const rx = e.x - originX
+            const ry = e.y - plate.y
+            const inside = ry >= dock.pad - Tokens.size.dockEnterLead
+                        && ry <= plate.height
+                        && rx >= 0 && rx <= dock.plateWidth
+
+            dock.cursor = rx
+            dock.active = inside
+            dock.lifted = false
+            dock.liftT = 0
             dock.dragIndex = -1
             dock.dropIndex = -1
-            dock.lifted = false
             settleOff.restart()
         }
 
