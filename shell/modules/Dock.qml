@@ -74,16 +74,22 @@ PanelWindow {
         const centers = new Array(n)
         let run = 0
 
+        // Yuva -> kaynak ikon eşlemesi (order() ile tutarlı)
+        const src = new Array(n)
         for (let i = 0; i < n; i++) {
             sizes[i] = base * scaleAt(i)
+            src[order(i)] = i
+        }
 
+        // Yuvaları soldan sağa, oradaki ikonun gerçek boyutuyla yerleştir
+        for (let s = 0; s < n; s++) {
+            const i = src[s]
             const gone = (dragIndex >= 0 && i === dragIndex)
-            const extra = gone ? (heldSize - base) * (1 - liftT)
-                               : (sizes[i] - base)
+            const own = gone ? heldSize : sizes[i]
 
-            centers[i] = homeCenter(i) + run + (sizes[i] - base) / 2
+            centers[s] = homeCenter(s) + run + (own - base) / 2
 
-            run += extra
+            run += gone ? (own - base) * (1 - liftT) : (own - base)
             if (gone) run -= liftT * (base + gap)
         }
 
@@ -112,8 +118,15 @@ PanelWindow {
     property real grabDX: 0
     property real grabDY: 0
     property bool lifted: false
-    property real heldSize: base * maxScale
+    property real heldSize: base
     property real frozenAnchor: 0
+    property bool settling: false
+
+    Timer {
+        id: settleOff
+        interval: 32
+        onTriggered: dock.settling = false
+    }
 
     property real liftT: 0
     Behavior on liftT {
@@ -139,8 +152,7 @@ PanelWindow {
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.size.dockBottomGap
-        x: (dock.width - dock.plateWidth) / 2
-           - (dock.dragIndex >= 0 ? dock.frozenAnchor : dock.layout.anchor)
+        x: (dock.width - dock.plateWidth) / 2 - dock.layout.anchor
 
         Rectangle {
             anchors.fill: parent
@@ -185,7 +197,7 @@ PanelWindow {
                         : dock.pad + dock.base - size
 
                 Behavior on x {
-                    enabled: !slot.held && dock.dragIndex >= 0
+                    enabled: !slot.held && dock.dragIndex >= 0 && !dock.settling
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
@@ -280,11 +292,10 @@ PanelWindow {
                 dock.grabDY = ly - (dock.pad + dock.base
                                     - dock.sizeOf(candidate) / 2)
                 dock.heldSize = dock.sizeOf(candidate)
-                dock.frozenAnchor = dock.layout.anchor
                 dock.dropAnim = false
-                dock.dragIndex = candidate
                 dock.dropIndex = candidate
                 dock.dropT = candidate
+                dock.dragIndex = candidate
                 dock.dropAnim = true
             }
 
@@ -293,16 +304,14 @@ PanelWindow {
                 dock.dragCY = ly - dock.grabDY
                 dock.lifted = ly < 0
 
+                dock.cursor = lx
                 dock.active = true
 
-                const dcx = dock.dragScreenX - originX
+                const dcx = dock.dragScreenX - plate.x
                 let n = 0
                 for (let q = 0; q < dock.apps.length; q++) {
                     if (q === dock.dragIndex) continue
-                    const p = (q < dock.dragIndex) ? q : q - 1
-                    const c = dock.pad + p * (dock.base + dock.gap)
-                            + dock.base / 2
-                    if (dcx > c) n += 1
+                    if (dcx > dock.centerOf(dock.order(q))) n += 1
                 }
                 dock.dropIndex = n
                 return
@@ -323,6 +332,8 @@ PanelWindow {
             candidate = -1
             if (dock.dragIndex < 0) return
 
+            dock.settling = true
+
             if (!dock.lifted && dock.dropIndex !== dock.dragIndex) {
                 const next = dock.apps.slice()
                 const item = next.splice(dock.dragIndex, 1)[0]
@@ -340,6 +351,7 @@ PanelWindow {
             dock.dragIndex = -1
             dock.dropIndex = -1
             dock.lifted = false
+            settleOff.restart()
         }
 
         onExited: if (dock.dragIndex < 0) dock.active = false
