@@ -69,6 +69,7 @@ PanelWindow {
     }
 
     readonly property var layout: {
+        dragHome; liftT; cursor; ease
         const n = apps.length
         const sizes = new Array(n)
         const centers = new Array(n)
@@ -85,7 +86,7 @@ PanelWindow {
         for (let s = 0; s < n; s++) {
             const i = src[s]
             const gone = (dragIndex >= 0 && i === dragIndex)
-            const own = gone ? heldSize : sizes[i]
+            const own = gone ? heldSize : drawSize(i)
 
             centers[s] = homeCenter(s) + run + (own - base) / 2
 
@@ -103,6 +104,30 @@ PanelWindow {
     function centerOf(i) { return layout.centers[i] }
     function sizeOf(i)   { return layout.sizes[i] }
 
+    // Görünen boyut. Dock dışına çıkarılmış ikonun bıraktığı sınıra
+    // eşit uzaklıktaki komşular aynı boyda olur; liftT ile hover
+    // dalgasından bu düzene yumuşak geçilir. Yerleşimi etkilemez.
+    function drawSize(i) {
+        const h = base * scaleAt(i)
+        if (dragIndex < 0 || liftT <= 0.001 || i === dragIndex) return h
+
+        // Sürüklenen çıkarıldığında kalan listedeki sıra numarası
+        const p = (i < dragIndex) ? i : i - 1
+
+        // Dalga merkezi sürüklenen ikonun gerçek konumu — hover'daki
+        // gibi sürekli. Komşu merkezine uzaklıktan yarım adım düşülür ki
+        // sürüklenen iki ikonun ortasındayken ikisi de eşit kalsın.
+        const step = base + gap
+        const c = pad + p * step + base / 2
+        const d = Math.max(0, Math.abs(dragHome - c) - step / 2)
+        const w = (d >= reach) ? base
+                : base * (1.0 + (maxScale - 1.0)
+                  * Math.pow((1 - Math.cos((1 - d / reach) * Math.PI)) / 2,
+                             Tokens.size.dockCurve) * ease)
+
+        return h + (w - h) * liftT
+    }
+
     property int  dragIndex: -1
     property int  dropIndex: -1
 
@@ -110,7 +135,7 @@ PanelWindow {
     property bool dropAnim: true
     Behavior on dropT {
         enabled: dock.dropAnim
-        SmoothedAnimation { velocity: 8; duration: 200 }
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
     onDropIndexChanged: dropT = dropIndex
     property real dragScreenX: 0
@@ -120,6 +145,7 @@ PanelWindow {
     property bool lifted: false
     property real heldSize: base
     property real frozenAnchor: 0
+    property real dragHome: 0
     property bool settling: false
 
     Timer {
@@ -130,7 +156,12 @@ PanelWindow {
 
     property real liftT: 0
     Behavior on liftT {
-        SmoothedAnimation { velocity: 6; duration: 240 }
+        SpringAnimation {
+            spring: 4.5
+            damping: 1.0
+            mass: 1.0
+            epsilon: 0.001
+        }
     }
     onLiftedChanged: liftT = lifted ? 1 : 0
 
@@ -184,8 +215,10 @@ PanelWindow {
                 required property int index
 
                 readonly property bool held: dock.dragIndex === index
-                readonly property real size:
-                    held ? dock.heldSize : dock.sizeOf(index)
+                readonly property real size: {
+                    dock.dragHome; dock.liftT; dock.cursor; dock.ease
+                    return held ? dock.heldSize : dock.drawSize(index)
+                }
 
                 width:  size
                 height: size
@@ -308,6 +341,7 @@ PanelWindow {
                 dock.active = true
 
                 const dcx = dock.dragScreenX - plate.x
+                dock.dragHome = e.x - dock.grabDX - originX
                 let n = 0
                 for (let q = 0; q < dock.apps.length; q++) {
                     if (q === dock.dragIndex) continue
