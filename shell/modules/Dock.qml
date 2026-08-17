@@ -99,12 +99,21 @@ PanelWindow {
 
     property int  dragIndex: -1
     property int  dropIndex: -1
+
+    property real dropT: 0
+    property bool dropAnim: true
+    Behavior on dropT {
+        enabled: dock.dropAnim
+        SmoothedAnimation { velocity: 8; duration: 200 }
+    }
+    onDropIndexChanged: dropT = dropIndex
     property real dragScreenX: 0
     property real dragCY: 0
     property real grabDX: 0
     property real grabDY: 0
     property bool lifted: false
-    readonly property real heldSize: base * maxScale
+    property real heldSize: base * maxScale
+    property real frozenAnchor: 0
 
     property real liftT: 0
     Behavior on liftT {
@@ -130,7 +139,8 @@ PanelWindow {
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.size.dockBottomGap
-        x: (dock.width - dock.plateWidth) / 2 - dock.layout.anchor
+        x: (dock.width - dock.plateWidth) / 2
+           - (dock.dragIndex >= 0 ? dock.frozenAnchor : dock.layout.anchor)
 
         Rectangle {
             anchors.fill: parent
@@ -269,8 +279,13 @@ PanelWindow {
                 dock.grabDX = e.x - (plate.x + dock.centerOf(dock.order(candidate)))
                 dock.grabDY = ly - (dock.pad + dock.base
                                     - dock.sizeOf(candidate) / 2)
-                dock.dropIndex = candidate
+                dock.heldSize = dock.sizeOf(candidate)
+                dock.frozenAnchor = dock.layout.anchor
+                dock.dropAnim = false
                 dock.dragIndex = candidate
+                dock.dropIndex = candidate
+                dock.dropT = candidate
+                dock.dropAnim = true
             }
 
             if (dock.dragIndex >= 0) {
@@ -278,10 +293,7 @@ PanelWindow {
                 dock.dragCY = ly - dock.grabDY
                 dock.lifted = ly < 0
 
-                dock.cursor = lx
                 dock.active = true
-
-                if (dock.lifted) return
 
                 const dcx = dock.dragScreenX - originX
                 let n = 0
