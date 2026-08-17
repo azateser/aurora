@@ -48,6 +48,14 @@ QtObject {
         readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.12)
                                                      : Qt.rgba(0, 0, 0, 0.10)
 
+        // Bağlam menüsü
+        readonly property color menuBg:        root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.72)
+                                                         : Qt.rgba(1, 1, 1, 0.80)
+        readonly property color menuBorder:    root.dark ? Qt.rgba(1, 1, 1, 0.12)
+                                                         : Qt.rgba(0, 0, 0, 0.12)
+        readonly property color menuSeparator: root.dark ? Qt.rgba(1, 1, 1, 0.10)
+                                                         : Qt.rgba(0, 0, 0, 0.10)
+
         // Dock ikon kabı
         readonly property color tileTop:    root.dark ? "#3a3a3c" : "#ffffff"
         readonly property color tileBottom: root.dark ? "#2c2c2e" : "#ececec"
@@ -136,7 +144,25 @@ QtObject {
         readonly property int  dockTipGrace:  80
         readonly property real dockTipShrink: 0.70
         readonly property int  dockDotBand:    15   // = dockPadY
+
+        // Bağlam menüsü
+        readonly property int  menuMinWidth:  190
+        readonly property int  menuRowHeight:  26
+        readonly property int  menuPadX:       12
+        readonly property int  menuPadY:        6
+        readonly property int  menuSepGap:     11
+        readonly property int  menuRise:       10
+        readonly property real menuShrink:   0.70
+        readonly property int  menuGap:        42
+        readonly property int  menuArrow:       7
+        readonly property real menuArrowRadius: 2.2
+        readonly property int  menuHiliteInset: 5
+        readonly property int  menuIconInset:  72
+        readonly property int  menuSubOverlap:  4
+        readonly property int  menuArrowX:     28
+        readonly property int  menuSwapDelay:  90
         readonly property int  dockBounce:     14
+        readonly property int  dockBounceTimeout: 20000
         readonly property int  dockBottomGap:  5
         readonly property int  dockHoverSlack: 28
         readonly property int  dockEnterLead:  18

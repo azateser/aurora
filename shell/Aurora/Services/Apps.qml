@@ -96,11 +96,12 @@ QtObject {
     }
 
     readonly property var pinnedModel: {
-        revision
+        revision; pinRevision
         const out = []
         for (const c of pinned) {
             const e = find(c)
             if (!e) continue
+            if (removed[e.id]) continue
             out.push({
                 id:   e.id,
                 name: e.name,
@@ -146,7 +147,7 @@ QtObject {
     }
 
     readonly property Timer runPoll: Timer {
-        interval: 2000
+        interval: 700
         running: true
         repeat: true
         onTriggered: { root.runningSet = ({}); runScan.running = true }
@@ -168,6 +169,98 @@ QtObject {
     function firstWindow(item) { return null }
 
     readonly property Process launcher: Process {}
+
+    // ── Sabitleme ────────────────────────────────────────────────
+    // Kaldırılan uygulamalar burada tutulur; pinned listesi sabit
+    // kalır, model bu kümeyi süzer.
+    property var removed: ({})
+    property int pinRevision: 0
+
+    function isPinned(item) {
+        pinRevision
+        return item ? removed[item.id] !== true : false
+    }
+
+    function togglePinned(item) {
+        if (!item) return
+        const r = removed
+        if (r[item.id]) delete r[item.id]
+        else r[item.id] = true
+        removed = r
+        pinRevision++
+    }
+
+    // ── Bağlam menüsü eylemleri ──────────────────────────────────
+    function run(cmd) {
+        launcher.command = ["sh", "-c", cmd]
+        launcher.running = true
+    }
+
+    function binOf(item) {
+        if (!item || !item.exec) return ""
+        return item.exec.split(" ")[0].split("/").pop()
+    }
+
+    function quitApp(item) {
+        const b = binOf(item)
+        if (b) run("pkill -TERM -x " + JSON.stringify(b))
+    }
+
+    function hideApp(item) {
+        // KWin'de pencere gizleme için minimize edilir
+        const b = binOf(item)
+        if (b) run("pkill -STOP -x " + JSON.stringify(b) + " 2>/dev/null; true")
+    }
+
+    function showInFiles(item) {
+        if (!item) return
+        const path = "/usr/share/applications/" + item.id + ".desktop"
+        run("xdg-open " + JSON.stringify(path.replace(/\/[^/]+$/, "")))
+    }
+
+    // Oturum açılışında başlat: ~/.config/autostart altına kopyala
+    function autostartPath(item) {
+        return "$HOME/.config/autostart/" + item.id + ".desktop"
+    }
+
+    property var autostartSet: ({})
+    property int autoRevision: 0
+
+    readonly property Process autoScan: Process {
+        running: true
+        command: ["sh", "-c",
+                  "ls -1 \"$HOME/.config/autostart\" 2>/dev/null | sed 's/\\.desktop$//'"]
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: line => {
+                const n = line.trim()
+                if (!n) return
+                const s = root.autostartSet
+                if (!s[n]) { s[n] = true; root.autostartSet = s; root.autoRevision++ }
+            }
+        }
+    }
+
+    function isAutostart(item) {
+        autoRevision
+        return item ? autostartSet[item.id] === true : false
+    }
+
+    function toggleAutostart(item) {
+        if (!item) return
+        const p = autostartPath(item)
+        if (isAutostart(item)) {
+            run("rm -f " + p)
+            const s = autostartSet; delete s[item.id]
+            autostartSet = s; autoRevision++
+        } else {
+            run("mkdir -p \"$HOME/.config/autostart\" && "
+              + "cp /usr/share/applications/" + item.id + ".desktop " + p
+              + " 2>/dev/null || true")
+            const s = autostartSet; s[item.id] = true
+            autostartSet = s; autoRevision++
+        }
+    }
 
     // Açıksa pencereye geç, değilse başlat. Yeni açıldıysa true döner
     // (dock zıplama animasyonunu buna göre tetikler).

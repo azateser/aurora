@@ -5,6 +5,7 @@ import Quickshell.Wayland._BackgroundEffect
 import QtQuick.Shapes
 import Aurora.Design
 import Aurora.Services
+import "../components"
 
 PanelWindow {
     id: dock
@@ -60,6 +61,14 @@ PanelWindow {
             y: plate.y + plate.height - dock.plateR * 2
             width: dock.plateR * 2; height: dock.plateR * 2
         }
+
+        // Açık bağlam menüsü de bulanık zemin alır
+        Region {
+            x: menu.open ? menu.panelX : 0
+            y: menu.open ? menu.panelY : 0
+            width:  menu.open ? menu.panelW : 0
+            height: menu.open ? menu.panelH : 0
+        }
     }
 
     implicitHeight: Tokens.size.dockIconMax + Tokens.size.dockHoverSlack
@@ -91,6 +100,92 @@ PanelWindow {
 
     // Fare hangi ikonun üstünde — tooltip için
     property int hoverIndex: -1
+
+    // ── Bağlam menüsü ────────────────────────────────────────────
+    property int menuIndex: -1
+
+    function openMenu(i) {
+        if (i < 0 || i >= apps.length) return
+        menuIndex = i
+        const app = apps[i]
+        const running = Apps.isRunning(app)
+
+        const opts = [
+            { label: "Dock'ta Tut", kind: "item",
+              checked: Apps.isPinned(app), act: "pin" },
+            { label: "Oturum Açılışında Aç", kind: "item",
+              checked: Apps.isAutostart(app), act: "autostart" },
+            { label: "Dosya Yöneticisinde Göster", kind: "item",
+              act: "reveal" }
+        ]
+
+        // macOS düzeni: çalışıyorsa pencere eylemleri üstte, kapalıysa
+        // yalnızca Aç / Son Kullanılanlar / Seçenekler.
+        const items = []
+
+        if (running) {
+            items.push({ label: "Tüm Pencereleri Göster", kind: "item",
+                         act: "showall" })
+            items.push({ kind: "separator" })
+            items.push({ label: "Seçenekler", kind: "item", submenu: opts })
+            items.push({ kind: "separator" })
+            items.push({ label: "Gizle", kind: "item", act: "hide" })
+            items.push({ label: "Çık",   kind: "item", act: "quit" })
+        } else {
+            items.push({ label: "Aç", kind: "item", act: "open" })
+            items.push({ label: "Son Kullanılanlar", kind: "item",
+                         enabled: false })
+            items.push({ kind: "separator" })
+            items.push({ label: "Seçenekler", kind: "item", submenu: opts })
+        }
+
+        menu.model = items
+
+        // Dalga yalnızca menü ilk açılırken donar; menü açıkken başka
+        // ikona geçilse de ilk ikon büyük kalır (macOS davranışı).
+
+        if (!menu.open) {
+            cursor = homeCenter(i)
+            active = true
+        }
+        hoverIndex = -1
+
+        // Menü ikonun soluna hizalanır; ok ikonun merkezini gösterir.
+        const originX = (dock.width - dock.plateWidth) / 2
+        const iconCenter = originX + homeCenter(i)
+
+        // Ok menünün solunda sabit konumdadır; menü, o okun ikon
+        // merkezine denk geleceği yere yerleştirilir. İkonun büyümüş
+        // hâlindeki gerçek konumu esas alınır.
+        const realCenter = plate.x + centerOf(order(i))
+
+        // Ok panelde sabit konumda; menü, okun ikon merkezine denk
+        // geleceği yere yerleştirilir.
+        menu.anchorX = realCenter - Tokens.size.menuArrowX
+        // İkonun gerçek üst kenarını izler: küçük ikonlarda menü
+        // aşağı iner, büyümüş ikonda yukarı çıkar.
+        const iconTop = plate.y + dock.pad + dock.base - dock.sizeOf(i)
+        menu.anchorBottom = iconTop - Tokens.size.menuGap
+        menu.open = true
+    }
+
+    function runMenuAction(entry) {
+        if (menuIndex < 0 || !entry || !entry.act) return
+        const app = apps[menuIndex]
+
+        switch (entry.act) {
+            case "pin":       Apps.togglePinned(app);   break
+            case "autostart": Apps.toggleAutostart(app); break
+            case "reveal":    Apps.showInFiles(app);     break
+            case "hide":      Apps.hideApp(app);         break
+            case "quit":      Apps.quitApp(app);         break
+            case "showall":   Apps.activate(app);        break
+            case "open":
+                if (Apps.activate(app)) menuIndex >= 0
+                                        && (dock.bounceIndex = menuIndex)
+                break
+        }
+    }
 
     property real ease: 0
     Behavior on ease {
@@ -188,6 +283,15 @@ PanelWindow {
 
     // ── Bırakma (settle) ─────────────────────────────────────────
     property int  bounceIndex: -1
+
+    // Uygulama hiç açılmazsa sonsuza kadar zıplamasın
+    Timer {
+        id: bounceTimeout
+        interval: Tokens.size.dockBounceTimeout
+        onTriggered: dock.bounceIndex = -1
+    }
+    onBounceIndexChanged: if (bounceIndex >= 0) bounceTimeout.restart()
+                          else bounceTimeout.stop()
     property bool settling: false
     property int  lastDragged: -1
     property real settleFromX: 0
@@ -337,9 +441,9 @@ PanelWindow {
 
                 SequentialAnimation {
                     id: bounceAnim
-                    loops: 2
-                    onFinished: if (dock.bounceIndex === slot.index)
-                                    dock.bounceIndex = -1
+                    // Tek tur zıplama. Tur bitiminde uygulama hâlâ
+                    // açılmadıysa yeniden başlar; açıldıysa animasyon
+                    // ortada kesilmeden biter.
                     NumberAnimation {
                         target: slot; property: "bounce"; to: 1
                         duration: 260; easing.type: Easing.OutQuad
@@ -347,6 +451,14 @@ PanelWindow {
                     NumberAnimation {
                         target: slot; property: "bounce"; to: 0
                         duration: 260; easing.type: Easing.InQuad
+                    }
+
+                    onFinished: {
+                        if (dock.bounceIndex !== slot.index) return
+                        if (Apps.isRunning(slot.modelData))
+                            dock.bounceIndex = -1
+                        else
+                            bounceAnim.restart()
                     }
                 }
 
@@ -435,6 +547,19 @@ PanelWindow {
             }
         }
 
+    }
+
+    ContextMenu {
+        id: menu
+        z: 100
+        onTriggered: entry => dock.runMenuAction(entry)
+
+        // Menü kapanınca donma kalkar; fare dock dışındaysa dalga söner
+        onOpenChanged: if (!open) {
+            dock.menuIndex = -1
+            dock.active = false
+            dock.hoverIndex = -1
+        }
     }
 
     // ── Tooltip ──────────────────────────────────────────────────
@@ -630,7 +755,7 @@ PanelWindow {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
 
         readonly property real originX: (dock.width - dock.plateWidth) / 2
 
@@ -652,7 +777,17 @@ PanelWindow {
         onPressed: (e) => {
             const lx = e.x - plate.x
             const ly = e.y - plate.y
-            candidate = slotAt(lx, ly)
+            const hit = slotAt(lx, ly)
+
+            if (e.button === Qt.RightButton) {
+                if (hit >= 0) dock.openMenu(hit)
+                else menu.open = false
+                candidate = -1
+                return
+            }
+
+            menu.open = false
+            candidate = hit
             if (candidate < 0) return
             pressX = e.x
             pressY = e.y
@@ -699,6 +834,10 @@ PanelWindow {
                     Math.min(dock.apps.length - 1, n))
                 return
             }
+
+            // Menü açıkken dock donar: dalga, tooltip ve hover
+            // durumu değişmez.
+            if (menu.open) return
 
             const top = dock.active
                       ? dock.pad + dock.base - Tokens.size.dockIconMax
@@ -777,6 +916,8 @@ PanelWindow {
         }
 
         onExited: {
+            // Menü açıkken dock donuk kalır
+            if (menu.open) return
             if (dock.dragIndex < 0) dock.active = false
             hoverClear.stop()
             dock.hoverIndex = -1
