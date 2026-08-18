@@ -8,9 +8,7 @@
 [![Platform](https://img.shields.io/badge/platform-KDE%20Plasma%206%20·%20Wayland-1c1c1e?style=flat-square)](https://kde.org)
 [![Built with](https://img.shields.io/badge/built%20with-QML-41cd52?style=flat-square)](https://doc.qt.io/qt-6/qmlapplications.html)
 
-<!-- Remove this comment once the images are added under docs/media/.
 ![Aurora dock](docs/media/dock.png)
--->
 
 </div>
 
@@ -71,18 +69,15 @@ Apple's own measurements. Details are in the design system section below.
 
 ## 📸 Screenshots
 
-| | |
-|---|---|
-| ![Magnification wave](docs/media/magnify.png) | ![Context menu](docs/media/menu.png) |
-| Magnification wave | Context menu and window list |
-| ![System Settings](docs/media/settings.png) | ![Vertical dock](docs/media/vertical.png) |
-| System Settings | Dock on the left edge |
+Magnification, window switching and the Genie minimize animation:
 
-The minimize animation and the magnification wave in motion:
+![Aurora in motion](docs/media/demo.gif)
 
-![Genie and magnification](docs/media/demo.gif)
+System Settings — the Desktop & Dock panel:
 
--->
+![System Settings](docs/media/settings.png)
+
+---
 
 ## 📦 Installation
 
@@ -182,9 +177,6 @@ with hot reload — this does not touch your running desktop:
 ```
 
 ---
-
-<!-- Remove this comment once the images are added under docs/media/.
-     Which images are needed: docs/media/README.md
 
 ## 🗺️ Roadmap
 
