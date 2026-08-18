@@ -192,7 +192,9 @@ QtObject {
     }
 
     function saveOrder(ids) {
-        savedOrder = ids
+        // Minimized-window entries carry a per-session uuid; persisting them
+        // would leave stale ids in dock.json after every reboot.
+        savedOrder = ids.filter(id => id.indexOf("aurora.min.") !== 0)
         saveConfig()
     }
 
