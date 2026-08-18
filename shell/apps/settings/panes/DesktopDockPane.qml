@@ -165,7 +165,6 @@ Flickable {
             ListRow {
                 width: parent.width
                 label: "Ekrandaki dock konumu"
-                showSeparator: false
 
                 AuroraPopup {
                     overlay: root.overlay
@@ -173,6 +172,20 @@ Flickable {
                     options: ["Solda", "Altta", "Sağda", "Üstte"]
                     current: Math.max(0, keys.indexOf(Settings.dockEdge))
                     onPicked: i => Settings.dockEdge = keys[i]
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Küçültme animasyonu"
+                showSeparator: false
+
+                AuroraPopup {
+                    overlay: root.overlay
+                    readonly property var keys: ["genie", "scale", "squash"]
+                    options: ["Cin Etkisi", "Ölçekle", "Ezme"]
+                    current: Math.max(0, keys.indexOf(Settings.minimizeFx))
+                    onPicked: i => Settings.minimizeFx = keys[i]
                 }
             }
         }

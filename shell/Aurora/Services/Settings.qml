@@ -10,6 +10,7 @@ Singleton {
     property alias dockMagnify:   data.dockMagnify
     property alias dockMagnifyOn: data.dockMagnifyOn
     property alias dockEdge:      data.dockEdge
+    property alias minimizeFx:    data.minimizeFx
 
     readonly property int dockIconMax: dockMagnifyOn
         ? Math.max(dockSize + 1, dockMagnify) : dockSize
@@ -50,6 +51,7 @@ Singleton {
             property int  dockMagnify:   100
             property bool dockMagnifyOn: true
             property string dockEdge:    "bottom"
+            property string minimizeFx:  "genie"
         }
     }
 }

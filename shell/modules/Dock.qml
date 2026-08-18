@@ -122,8 +122,8 @@ PanelWindow {
         }
 
         Region {
-            readonly property int rise:
-                Math.max(0, dock.iconMax - dock.base - dock.padY)
+            readonly property int rise: (dock.active || dock.dragIndex >= 0)
+                ? Math.max(0, dock.iconMax - dock.base - dock.padY) : 0
             x: dock.vert ? (dock.atLeft ? plate.x : plate.x - rise) : plate.x
             y: dock.vert ? plate.y : (dock.atTop ? plate.y : plate.y - rise)
             width:  dock.vert ? plate.width + rise : plate.width
@@ -159,10 +159,12 @@ PanelWindow {
     readonly property int thickness: Math.max(
         dock.iconMax + Tokens.size.dockHoverSlack
       + Tokens.size.dockLiftRoom + Tokens.space.xl,
-        dock.menuRoom)
+        menu.open ? dock.menuRoom : 0)
 
     implicitHeight: dock.vert ? 0 : dock.thickness
     implicitWidth:  dock.vert ? dock.thickness : 0
+
+    Component.onCompleted: WindowFx.sync()
 
     property var apps: Apps.model
     readonly property int splitAt: Apps.splitAt
@@ -354,7 +356,12 @@ PanelWindow {
 
         const d = Math.abs(cursor - homeCenter(i))
         if (d >= reach) return 1.0
-        const raw = (1 - Math.cos((1 - d / reach) * Math.PI)) / 2
+
+        const flat = base * Tokens.size.dockFlatZone
+        if (d <= flat) return 1.0 + (maxScale - 1.0) * ease
+
+        const t = (d - flat) / (reach - flat)
+        const raw = (1 + Math.cos(t * Math.PI)) / 2
         return 1.0 + (maxScale - 1.0) * Math.pow(raw, Tokens.size.dockCurve) * ease
     }
 
@@ -1041,14 +1048,15 @@ PanelWindow {
             const near = dock.atTop || dock.atLeft
             const thick = dock.crossOf(plate.width, plate.height)
 
+            const slack = dock.active ? Tokens.size.dockEnterLead : 0
+
             const lo = near
-                ? 0 - Tokens.size.dockEnterLead
-                : (dock.active ? dock.pad + dock.base - dock.iconMax
-                               : dock.pad - Tokens.size.dockEnterLead)
+                ? -slack
+                : (dock.active ? dock.padY + dock.base - dock.iconMax
+                               : dock.padY)
             const hi = near
-                ? (dock.active ? dock.iconMax + Tokens.size.dockEnterLead
-                               : thick + Tokens.size.dockEnterLead)
-                : thick
+                ? (dock.active ? dock.padY + dock.iconMax : thick)
+                : thick + slack
 
             const inside = ly >= lo && ly <= hi
                         && lx >= 0 && lx <= dock.plateWidth

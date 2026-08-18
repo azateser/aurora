@@ -197,8 +197,9 @@ QtObject {
         readonly property real dockGapK:      2.2627
         readonly property real dockPadK:      2.1213
         readonly property real dockSplitGapK: 2.5456
-        readonly property real dockReachIcons:    3.6000
-        readonly property real dockCurve:         0.92
+        readonly property real dockReachIcons:    1.8000
+        readonly property real dockFlatZone:      0.5000
+        readonly property real dockCurve:         1.00
         readonly property real dockFallbackScale: 0.52
         readonly property int  dockDot:        4
         readonly property int  dockDotGap:     6
