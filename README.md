@@ -4,7 +4,7 @@
 
 **A macOS-like desktop shell for Linux — the Mac experience without leaving Linux.**
 
-[![Release](https://img.shields.io/github/v/release/azateser/aurora-dock?style=flat-square&color=0a84ff)](https://github.com/azateser/aurora-dock/releases)
+[![Release](https://img.shields.io/github/v/release/azateser/aurora?style=flat-square&color=0a84ff)](https://github.com/azateser/aurora/releases)
 [![Platform](https://img.shields.io/badge/platform-KDE%20Plasma%206%20·%20Wayland-1c1c1e?style=flat-square)](https://kde.org)
 [![Built with](https://img.shields.io/badge/built%20with-QML-41cd52?style=flat-square)](https://doc.qt.io/qt-6/qmlapplications.html)
 
@@ -95,7 +95,7 @@ The active window is marked:
 **From a release** (recommended):
 
 ```bash
-curl -LO https://github.com/azateser/aurora-dock/releases/latest/download/aurora-dock-0.1.0.tar.gz
+curl -LO https://github.com/azateser/aurora/releases/latest/download/aurora-dock-0.1.0.tar.gz
 tar -xzf aurora-dock-0.1.0.tar.gz && cd aurora-dock-0.1.0
 ./scripts/install.sh
 ```
@@ -103,7 +103,7 @@ tar -xzf aurora-dock-0.1.0.tar.gz && cd aurora-dock-0.1.0
 **From source:**
 
 ```bash
-git clone https://github.com/azateser/aurora-dock.git && cd aurora-dock
+git clone https://github.com/azateser/aurora.git && cd aurora
 ./scripts/install.sh
 ```
 
