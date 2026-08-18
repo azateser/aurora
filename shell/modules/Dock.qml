@@ -37,9 +37,28 @@ PanelWindow {
     }
     color: "transparent"
 
-    WlrLayershell.layer: WlrLayer.Top
+    property bool sinking: false
+
+    property bool peek: false
+    readonly property bool hidden: Settings.autoHide && !peek
+                                   && dock.dragIndex < 0 && !menu.open
+
+    readonly property Timer peekOff: Timer {
+        interval: Tokens.size.dockHideDelay
+        onTriggered: dock.peek = false
+    }
+
+    WlrLayershell.layer: dock.sinking ? WlrLayer.Bottom : WlrLayer.Top
+
+    readonly property Timer sinkOff: Timer {
+        interval: Tokens.size.dockSinkMs
+        onTriggered: dock.sinking = false
+    }
+
+    function sink() { dock.sinking = true; sinkOff.restart() }
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    exclusiveZone: dock.padY * 2 + base + Tokens.size.dockBottomGap
+    exclusiveZone: (Settings.autoHide ? 0
+                    : dock.padY * 2 + base + Tokens.size.dockBottomGap)
 
     readonly property real plateR: base * Tokens.size.dockPlateRadius
 
@@ -131,6 +150,14 @@ PanelWindow {
         }
 
         Region {
+            readonly property int t: Tokens.size.dockRevealBand
+            x: dock.vert ? (dock.atLeft ? 0 : dock.width - t) : 0
+            y: dock.vert ? 0 : (dock.atTop ? 0 : dock.height - t)
+            width:  dock.hidden ? (dock.vert ? t : dock.width) : 0
+            height: dock.hidden ? (dock.vert ? dock.height : t) : 0
+        }
+
+        Region {
             readonly property bool on: dock.dragIndex >= 0 || menu.open
             x: 0
             y: on ? 0 : dock.height
@@ -159,12 +186,36 @@ PanelWindow {
     readonly property int thickness: Math.max(
         dock.iconMax + Tokens.size.dockHoverSlack
       + Tokens.size.dockLiftRoom + Tokens.space.xl,
-        menu.open ? dock.menuRoom : 0)
+        dock.menuRoom)
 
     implicitHeight: dock.vert ? 0 : dock.thickness
     implicitWidth:  dock.vert ? dock.thickness : 0
 
-    Component.onCompleted: WindowFx.sync()
+    Component.onCompleted: { WindowFx.sync(); WindowFx.syncTitleAction() }
+
+    readonly property Timer iconSync: Timer {
+        interval: 1500
+        running: true
+        repeat: true
+        onTriggered: {
+            if (dock.dragIndex >= 0) return
+            for (let i = 0; i < dock.apps.length; i++) {
+                const wins = Apps.windowsOf(dock.apps[i])
+                if (wins.length === 0) continue
+                const sz = dock.base
+                const scr = dock.screen
+                const offX = dock.vert
+                    ? (dock.atLeft ? 0 : (scr ? scr.width - dock.width : 0)) : 0
+                const offY = dock.vert
+                    ? (scr ? (scr.height - dock.height) / 2 : 0)
+                    : (dock.atTop ? 0 : (scr ? scr.height - dock.height : 0))
+                const cx = offX + plate.x + dock.centerOf(dock.order(i))
+                const cy = offY + plate.y + dock.padY
+                for (const w of wins)
+                    WindowFx.setIconRect(w.uuid, cx - sz / 2, cy, sz, sz)
+            }
+        }
+    }
 
     property var apps: Apps.model
     readonly property int splitAt: Apps.splitAt
@@ -195,10 +246,17 @@ PanelWindow {
     property int menuIndex: -1
 
     property string focusUuid: ""
+    property int lastMinCount: -1
 
     Connections {
         target: Apps
         function onWinRevisionChanged() {
+            let mins = 0
+            const wm = Apps.windows
+            for (const id in wm) mins += wm[id].length
+            if (dock.lastMinCount >= 0 && mins < dock.lastMinCount) dock.sink()
+            dock.lastMinCount = mins
+
             let cur = ""
             const w = Apps.windows
             for (const id in w)
@@ -326,11 +384,11 @@ PanelWindow {
                 break
             case "autostart": Apps.toggleAutostart(app); break
             case "reveal":    Apps.showInFiles(app);     break
-            case "hide":      Apps.hideApp(app);         break
+            case "hide":      dock.sink(); Apps.hideApp(app); break
             case "quit":
                 if (Apps.isLaunching(app)) Apps.cancelLaunch(app)
                 Apps.quitApp(app)
-                if (dock.bounceIndex === menuIndex) dock.bounceIndex = -1
+                if (dock.bounceIndex === menuIndex) dock.bounceRaw = -1
                 break
             case "showall":   Apps.showAllWindows(app);   break
             case "focuswin":  Apps.focusWindow(entry.uuid); break
@@ -340,7 +398,7 @@ PanelWindow {
 
             case "open":
                 if (Apps.activate(app)) menuIndex >= 0
-                                        && (dock.bounceIndex = menuIndex)
+                                        && (dock.bounceRaw = menuIndex)
                 break
         }
     }
@@ -433,7 +491,8 @@ PanelWindow {
     property real heldSize: base
     property bool lifted: false
 
-    property int  bounceIndex: -1
+    property int  bounceIndex: Settings.bounceOnOpen ? bounceRaw : -1
+    property int  bounceRaw: -1
 
     property int  pressedIndex: -1
 
@@ -442,7 +501,7 @@ PanelWindow {
     Timer {
         id: bounceTimeout
         interval: Tokens.size.dockBounceTimeout
-        onTriggered: dock.bounceIndex = -1
+        onTriggered: dock.bounceRaw = -1
     }
     onBounceIndexChanged: if (bounceIndex >= 0) bounceTimeout.restart()
                           else bounceTimeout.stop()
@@ -500,10 +559,25 @@ PanelWindow {
              ? (dock.atLeft ? Tokens.size.dockBottomGap
                             : dock.width - plate.width - Tokens.size.dockBottomGap)
              : (dock.width - plate.width) / 2
+        property real slip: dock.hidden
+            ? plate.height + Tokens.size.dockBottomGap
+              + Tokens.size.dockRevealBand : 0
+
         y: dock.vert
              ? (dock.height - plate.height) / 2
-             : (dock.atTop ? Tokens.size.dockBottomGap
-                           : dock.height - plate.height - Tokens.size.dockBottomGap)
+             : (dock.atTop ? Tokens.size.dockBottomGap - slip
+                           : dock.height - plate.height
+                             - Tokens.size.dockBottomGap + slip)
+
+        Behavior on slip {
+            NumberAnimation { duration: Tokens.size.dockHideMs
+                              easing.type: Easing.OutCubic }
+        }
+
+        opacity: dock.hidden ? 0 : 1
+        Behavior on opacity {
+            NumberAnimation { duration: Tokens.size.dockHideMs }
+        }
 
         Item {
             anchors.fill: parent
@@ -614,7 +688,7 @@ PanelWindow {
                     onFinished: {
                         if (dock.bounceIndex !== slot.index) return
                         if (Apps.isRunning(slot.modelData))
-                            dock.bounceIndex = -1
+                            dock.bounceRaw = -1
                         else
                             bounceAnim.restart()
                     }
@@ -715,7 +789,8 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    visible: Apps.isRunning(slot.modelData) && !slot.held
+                    visible: Settings.showDots
+                             && Apps.isRunning(slot.modelData) && !slot.held
                     width:  Tokens.size.dockDot
                     height: Tokens.size.dockDot
                     radius: width / 2
@@ -1043,6 +1118,21 @@ PanelWindow {
                 return
             }
 
+            if (Settings.autoHide) {
+                const band = Tokens.size.dockRevealBand + Tokens.size.dockHoverSlack
+                const nearEdge = dock.vert
+                    ? (dock.atLeft ? e.x <= band : e.x >= dock.width - band)
+                    : (dock.atTop  ? e.y <= band : e.y >= dock.height - band)
+                if (nearEdge || dock.peek) {
+                    const inPlate = dock.vert
+                        ? (dock.atLeft ? e.x <= plate.width + band
+                                       : e.x >= dock.width - plate.width - band)
+                        : (dock.atTop  ? e.y <= plate.height + band
+                                       : e.y >= dock.height - plate.height - band)
+                    if (nearEdge || inPlate) { dock.peek = true; peekOff.stop() }
+                    else peekOff.restart()
+                }
+            }
             if (menu.open) return
 
             const near = dock.atTop || dock.atLeft
@@ -1084,7 +1174,7 @@ PanelWindow {
                 pressY = 0
                 if (hit >= 0) {
                     const item = dock.apps[hit]
-                    if (Apps.activate(item)) dock.bounceIndex = hit
+                    if (Apps.activate(item)) dock.bounceRaw = hit
                 }
                 return
             }

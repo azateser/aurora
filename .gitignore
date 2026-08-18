@@ -2,3 +2,8 @@
 *.jsc
 .qmlls.ini
 assets/icons-1024/
+
+# helper: uretilen protokol baglantilari ve ikili
+helper/*-client-protocol.h
+helper/*-protocol.c
+helper/aurora-minimize-target

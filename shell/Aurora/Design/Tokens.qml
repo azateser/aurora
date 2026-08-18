@@ -235,6 +235,11 @@ QtObject {
         readonly property int  menuShadowBlurMax:  40
         readonly property int  menuShadowY:         6
         readonly property real menuShadowOpacity: 0.26
+        readonly property int  dockSinkMs:    700
+        readonly property int  dockHideMs:    260
+        readonly property int  dockHideDelay: 650
+        readonly property int  dockRevealBand:  3
+        readonly property int  dockRecentMax:   3
         readonly property int  dockBounce:     14
         readonly property int  dockBounceTimeout: 20000
         readonly property int  dockBottomGap:  5

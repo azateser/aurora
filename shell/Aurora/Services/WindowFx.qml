@@ -14,6 +14,19 @@ Singleton {
 
     readonly property Process apply: Process {}
 
+    readonly property Process target: Process {
+        running: true
+        command: ["sh", "-c",
+            Quickshell.shellDir + "/../helper/aurora-minimize-target"]
+        stdinEnabled: true
+    }
+
+    function setIconRect(uuid, x, y, w, h) {
+        if (!target.running) return
+        target.write(uuid + " " + Math.round(x) + " " + Math.round(y)
+                   + " " + Math.round(w) + " " + Math.round(h) + "\n")
+    }
+
     function run(js) {
         apply.command = ["sh", "-c", js]
         apply.running = true
@@ -35,10 +48,17 @@ Singleton {
         run(cmd)
     }
 
+    function syncTitleAction() {
+        run("kwriteconfig6 --file kwinrc --group Windows "
+          + "--key TitlebarDoubleClickCommand " + Settings.titleDblClick + "; "
+          + "qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1")
+    }
+
     readonly property Connections watch: Connections {
         target: Settings
         function onMinimizeFxChanged() { root.sync() }
+        function onTitleDblClickChanged() { root.syncTitleAction() }
     }
 
-    Component.onCompleted: sync()
+    Component.onCompleted: { sync(); syncTitleAction() }
 }

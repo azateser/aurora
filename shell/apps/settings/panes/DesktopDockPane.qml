@@ -178,7 +178,6 @@ Flickable {
             ListRow {
                 width: parent.width
                 label: "Küçültme animasyonu"
-                showSeparator: false
 
                 AuroraPopup {
                     overlay: root.overlay
@@ -186,6 +185,71 @@ Flickable {
                     options: ["Cin Etkisi", "Ölçekle", "Ezme"]
                     current: Math.max(0, keys.indexOf(Settings.minimizeFx))
                     onPicked: i => Settings.minimizeFx = keys[i]
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Başlık çubuğuna çift tıklama"
+
+                AuroraPopup {
+                    overlay: root.overlay
+                    readonly property var keys:
+                        ["Maximize", "Minimize", "Shade", "Nothing"]
+                    options: ["Tam Ekran", "Küçült", "Gölgele", "Hiçbir Şey"]
+                    current: Math.max(0, keys.indexOf(Settings.titleDblClick))
+                    onPicked: i => Settings.titleDblClick = keys[i]
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Pencereleri uygulama simgesine küçült"
+
+                AuroraToggle {
+                    checked: Settings.minToIcon
+                    onToggled: v => Settings.minToIcon = v
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Dock'u otomatik gizle ve göster"
+
+                AuroraToggle {
+                    checked: Settings.autoHide
+                    onToggled: v => Settings.autoHide = v
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Uygulama açılışını canlandır"
+
+                AuroraToggle {
+                    checked: Settings.bounceOnOpen
+                    onToggled: v => Settings.bounceOnOpen = v
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Açık uygulamalar için göstergeler"
+
+                AuroraToggle {
+                    checked: Settings.showDots
+                    onToggled: v => Settings.showDots = v
+                }
+            }
+
+            ListRow {
+                width: parent.width
+                label: "Son kullanılan uygulamaları göster"
+                showSeparator: false
+
+                AuroraToggle {
+                    checked: Settings.showRecent
+                    onToggled: v => Settings.showRecent = v
                 }
             }
         }

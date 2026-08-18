@@ -11,6 +11,12 @@ Singleton {
     property alias dockMagnifyOn: data.dockMagnifyOn
     property alias dockEdge:      data.dockEdge
     property alias minimizeFx:    data.minimizeFx
+    property alias titleDblClick: data.titleDblClick
+    property alias minToIcon:     data.minToIcon
+    property alias autoHide:      data.autoHide
+    property alias bounceOnOpen:  data.bounceOnOpen
+    property alias showDots:      data.showDots
+    property alias showRecent:    data.showRecent
 
     readonly property int dockIconMax: dockMagnifyOn
         ? Math.max(dockSize + 1, dockMagnify) : dockSize
@@ -52,6 +58,12 @@ Singleton {
             property bool dockMagnifyOn: true
             property string dockEdge:    "bottom"
             property string minimizeFx:  "genie"
+            property string titleDblClick: "Maximize"
+            property bool minToIcon:     true
+            property bool autoHide:      false
+            property bool bounceOnOpen:  true
+            property bool showDots:      true
+            property bool showRecent:    true
         }
     }
 }

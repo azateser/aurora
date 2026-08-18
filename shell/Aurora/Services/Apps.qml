@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Aurora.Design
 
 QtObject {
     id: root
@@ -204,8 +205,29 @@ QtObject {
         saveConfig()
     }
 
+    property var recentIds: []
+    property var seenRunning: ({})
+
+    function sweepRecent() {
+        for (const id in root.seenRunning) {
+            const e = root.entries[id]
+            if (!e) continue
+            if (!root.isRunning({ id: id, exec: e.exec })) {
+                delete root.seenRunning[id]
+                root.noteRecent(id)
+            }
+        }
+    }
+
+    function noteRecent(id) {
+        if (!id) return
+        const r = recentIds.filter(x => x !== id)
+        r.unshift(id)
+        recentIds = r.slice(0, Tokens.size.dockRecentMax)
+    }
+
     readonly property var runningModel: {
-        revision; runRevision; pinRevision
+        revision; runRevision; pinRevision; recentIds
         const pinnedIds = {}
         const seenBins = {}
         for (const a of pinnedModel) {
@@ -228,8 +250,31 @@ QtObject {
                 macIcon: hasLocalIcon(e.id),
                 exec: e.exec, cls: e.id, temporary: true
             }
-            if (isRunning(item)) out.push(item)
+            const live = isRunning(item)
+            if (live) root.seenRunning[e.id] = true
+            const recent = Settings.showRecent
+                         && root.recentIds.indexOf(e.id) >= 0
+            if (live || recent) out.push(item)
         }
+        return out
+    }
+
+    readonly property var minimizedModel: {
+        winRevision
+        if (Settings.minToIcon) return []
+        const out = []
+        for (const id in windows)
+            for (const w of windows[id]) {
+                if (!w.minimized) continue
+                out.push({
+                    id: "aurora.min." + w.uuid,
+                    name: w.title || id,
+                    icon: iconFor(id, id),
+                    macIcon: hasLocalIcon(id),
+                    exec: "", cls: "aurora.minwin",
+                    uuid: w.uuid, minwin: true
+                })
+            }
         return out
     }
 
@@ -246,7 +291,7 @@ QtObject {
 
     readonly property var model:
         leadingModel.concat(pinnedModel).concat(runningModel)
-                    .concat(trailingModel)
+                    .concat(minimizedModel).concat(trailingModel)
 
     readonly property int splitAt:
         leadingModel.length + pinnedModel.length + runningModel.length
@@ -275,6 +320,7 @@ QtObject {
                     }
                 }
                 if (changed) { root.launching = l; root.launchRevision++ }
+                root.sweepRecent()
             }
             root.pendingSet = ({})
         }
@@ -324,14 +370,15 @@ QtObject {
                 const t = String(line).trim()
                 if (t.indexOf("AWIN|") !== 0) return
                 const p = t.split("|")
-                if (p.length < 6) return
+                if (p.length < 7) return
                 const id = p[1]
                 if (!root.pendingWins[id]) root.pendingWins[id] = []
                 const arr = root.pendingWins[id]
                 for (let k = 0; k < arr.length; k++)
                     if (arr[k].uuid === p[4]) return
                 arr.push({ title: p[2], active: p[3] === "1",
-                           uuid: p[4], order: parseInt(p[5]) || 0 })
+                           uuid: p[4], order: parseInt(p[5]) || 0,
+                           minimized: p[6] === "1", app: id })
             }
         }
         onExited: {
@@ -362,7 +409,8 @@ QtObject {
               + "  var id = (w.desktopFileName || w.resourceClass || '')"
               + ".toString().toLowerCase().replace(/\\.desktop$/, '');\n"
               + "  print('AWIN@STAMP@|' + id + '|' + w.caption + '|'"
-              + " + (w.active ? '1' : '0') + '|' + w.internalId + '|' + i);\n}\n"
+              + " + (w.active ? '1' : '0') + '|' + w.internalId + '|' + i"
+              + " + '|' + (w.minimized ? '1' : '0'));\n}\n"
               + "AJS\n"
               + "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "
               + "\"$f\" 2>/dev/null); "
@@ -406,6 +454,23 @@ QtObject {
         focusProc.command = ["sh", "-c",
             "f=$(mktemp /tmp/aurora-focus-XXXXXX.js); cat > \"$f\" <<'AJS'\n"
           + js + "\nAJS\n"
+          + "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "
+          + "\"$f\" 2>/dev/null); "
+          + "qdbus6 org.kde.KWin \"/Scripting/Script$id\" org.kde.kwin.Script.run "
+          + ">/dev/null 2>&1; sleep 0.4; rm -f \"$f\""]
+        focusProc.running = true
+        markBusy()
+    }
+
+    function restoreWindow(uuid) {
+        focusProc.command = ["sh", "-c",
+            "f=$(mktemp /tmp/aurora-res-XXXXXX.js); cat > \"$f\" <<'AJS'\n"
+          + "var L = workspace.stackingOrder || workspace.windowList();\n"
+          + "for (var i = 0; i < L.length; i++) {\n"
+          + "  if (String(L[i].internalId) !== " + JSON.stringify(uuid) + ") continue;\n"
+          + "  L[i].minimized = false;\n"
+          + "  workspace.activeWindow = L[i];\n  break;\n}\n"
+          + "AJS\n"
           + "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "
           + "\"$f\" 2>/dev/null); "
           + "qdbus6 org.kde.KWin \"/Scripting/Script$id\" org.kde.kwin.Script.run "
@@ -552,9 +617,12 @@ QtObject {
 
     function focusApp(item) {
         if (!item) return false
-        kwin(winLoop(appKey(item),
+        kwin("var last = null;\n"
+           + winLoop(appKey(item),
              "  if (w.minimized) w.minimized = false;\n"
-           + "  workspace.activeWindow = w;\n  break;"))
+           + "  workspace.activeWindow = w;\n"
+           + "  last = w;")
+           + "\nif (last) workspace.activeWindow = last;")
         return true
     }
 
@@ -644,6 +712,8 @@ QtObject {
     function activate(item) {
         if (!item) return false
 
+        if (item.minwin === true) { restoreWindow(item.uuid); return false }
+
         if (!item.exec) return false
         const wasRunning = isRunning(item)
 
@@ -658,6 +728,7 @@ QtObject {
 
         const l = launching; l[item.id] = true
         launching = l; launchRevision++
+        noteRecent(item.id)
 
         return !wasRunning
     }
