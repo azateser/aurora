@@ -1,25 +1,42 @@
-MIT License
+Aurora — Son Kullanıcı Lisans Sözleşmesi
+Telif Hakkı (c) 2026 Azat. Tüm hakları saklıdır.
 
-Copyright (c) 2026 Aurora contributors
+1. İZİN VERİLENLER
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+   Bu yazılımı kişisel veya kurumsal cihazlarınızda ücretsiz olarak
+   kurabilir ve kullanabilirsiniz.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. İZİN VERİLMEYENLER
 
-NOTE: This license covers the source code only. Icon and image assets under
-assets/ are copies of Apple designs, are copyright Apple Inc., and are NOT
-covered by this license or licensed for redistribution.
+   Aşağıdakiler için telif hakkı sahibinin yazılı izni gerekir:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   a) Yazılımı veya herhangi bir parçasını yeniden dağıtmak, yayımlamak
+      veya üçüncü kişilere iletmek;
+   b) Yazılımı değiştirmek, uyarlamak veya ondan türev çalışma üretmek;
+   c) Yazılımı satmak, kiralamak, alt lisanslamak veya ticari bir ürünün
+      parçası olarak sunmak;
+   d) Kaynak kodunu veya bir bölümünü başka bir projede kullanmak.
+
+   Yazılımın kaynak kodu, çalışması için gerekli olduğundan pakette yer
+   alır. Görünür olması yukarıdaki kısıtlamaları ortadan kaldırmaz.
+
+3. VARLIKLAR
+
+   assets/ dizinindeki ikon ve görseller Apple Inc.'in tasarımlarının
+   kopyalarıdır. Telif hakkı Apple'a aittir; bu lisans kapsamında
+   değildir ve yeniden dağıtım izni yoktur.
+
+   SF Pro yazı tipi pakete dahil değildir. Sisteminizde kuruluysa
+   kullanılır, değilse açık lisanslı Inter'e düşülür.
+
+4. GARANTİ YOKTUR
+
+   YAZILIM "OLDUĞU GİBİ" SUNULMAKTADIR. AÇIK VEYA ZIMNİ HİÇBİR GARANTİ
+   VERİLMEMEKTEDİR. TELİF HAKKI SAHİBİ, YAZILIMIN KULLANIMINDAN DOĞAN
+   HİÇBİR ZARARDAN SORUMLU TUTULAMAZ.
+
+5. İLİŞKİ BEYANI
+
+   Aurora, Apple Inc. ile ilişkili, ortak veya onaylı değildir.
+
+İzin ve ticari kullanım için iletişim: ekip@eimzagroup.com

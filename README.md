@@ -335,17 +335,19 @@ karesinin içine oturtulur, böylece dock boyunca görünüm tutarlı kalır.
 
 ## Lisans
 
-Kod **MIT** lisansı altındadır (`LICENSE`).
+**Tüm hakları saklıdır.** Aurora ücretsiz kullanılabilir ancak yeniden
+dağıtım, değiştirme ve ticari kullanım izne tabidir. Ayrıntılar için
+`LICENSE` dosyasına bakın.
 
-**Varlıklar lisans kapsamı dışındadır.** `assets/` altındaki ikonlar
-Apple'ın tasarımlarının kopyalarıdır; telif hakkı Apple'a aittir ve
-yeniden dağıtım izni yoktur. Depoda geliştirme kolaylığı için
-bulunurlar. Aurora'yı paketleyip dağıtacaksanız bu klasörleri kendi
-setinizle değiştirin — kod bunu destekler, dosya adları
-(`.desktop` kimliği) aynı kaldığı sürece herhangi bir set çalışır.
+Kaynak kod pakette bulunur çünkü QML yorumlanan bir dildir ve yazılımın
+çalışması için gereklidir. Görünür olması kullanım koşullarını
+değiştirmez.
 
-Aynı durum yazı tipi için de geçerlidir: SF Pro repoda **yoktur**.
-Sisteminizde kuruluysa Aurora onu kullanır, değilse açık lisanslı
-Inter'e düşer. Bu davranış `Tokens.qml` içinde `hasSF` ile denetlenir.
+**Varlıklar ayrıca kapsam dışıdır.** `assets/` altındaki ikonların telif
+hakkı Apple Inc.'e aittir.
+
+SF Pro yazı tipi pakete **dahil değildir**. Sisteminizde kuruluysa Aurora
+onu kullanır, değilse açık lisanslı Inter'e düşer (`Tokens.qml` içinde
+`hasSF`).
 
 Aurora, Apple Inc. ile ilişkili değildir.

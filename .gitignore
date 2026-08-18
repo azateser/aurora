@@ -7,3 +7,4 @@ assets/icons-1024/
 helper/*-client-protocol.h
 helper/*-protocol.c
 helper/aurora-minimize-target
+dist/
