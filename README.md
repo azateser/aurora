@@ -1,13 +1,45 @@
-# Aurora
+<div align="center">
 
-A macOS-like desktop shell for Linux. It runs on top of the KWin
-compositor, and the entire interface is written in QML.
+# 🌅 Aurora
+
+**A macOS-like desktop shell for Linux — the Mac experience without leaving Linux.**
+
+[![Release](https://img.shields.io/github/v/release/azateser/aurora-dock?style=flat-square&color=0a84ff)](https://github.com/azateser/aurora-dock/releases)
+[![Platform](https://img.shields.io/badge/platform-KDE%20Plasma%206%20·%20Wayland-1c1c1e?style=flat-square)](https://kde.org)
+[![Built with](https://img.shields.io/badge/built%20with-QML-41cd52?style=flat-square)](https://doc.qt.io/qt-6/qmlapplications.html)
 
 <!-- Remove this comment once the images are added under docs/media/.
 ![Aurora dock](docs/media/dock.png)
 -->
 
-## Purpose
+</div>
+
+---
+
+## 📖 Contents
+
+**Start here**
+- [What is this?](#-what-is-this)
+- [What works today](#-what-works-today)
+- [Screenshots](#-screenshots)
+- [Installation](#-installation)
+- [Running](#-running)
+
+**Going further**
+- [Roadmap](#-roadmap)
+- [Persistent settings](#-persistent-settings)
+
+**Under the hood**
+- [Design system](#-design-system)
+- [Platform constraints and workarounds](#-platform-constraints-and-workarounds)
+- [Directory structure](#-directory-structure)
+- [Icons](#-icons)
+- [License](#-license)
+
+---
+
+## 🎯 What is this?
+
 
 For people who dislike how Linux desktops look and want the interface
 quality of macOS, **without switching operating systems**.
@@ -23,10 +55,48 @@ Apple's own measurements. Details are in the design system section below.
 
 ---
 
-## Installation
+## ✨ What works today
 
+| | |
+|---|---|
+| 🎯 **Pixel-accurate dock** | macOS's cosine magnification wave, drag-and-drop reordering, context menu, tooltips, bounce animation, running indicators and trash |
+| 🧭 **All four edges** | Bottom, top, left or right — the layout, menus and tooltips all follow |
+| ⚙️ **Settings app** | A separate window in the macOS System Settings layout: traffic lights, rounded corners, shadow, sidebar. Eight Desktop & Dock options |
+| 🪟 **Window management** | The right-click menu lists an app's open windows by title; clicking the icon raises all of them |
+| 🧞 **Genie minimize** | Windows shrink toward their own dock icon — not the cursor. See [how this was solved](#kwin-does-not-know-the-target-of-the-minimize-animation) |
+| 💾 **Everything persists** | Icon order, pins, sizes and every toggle survive a reboot |
+
+---
+
+## 📸 Screenshots
+
+| | |
+|---|---|
+| ![Magnification wave](docs/media/magnify.png) | ![Context menu](docs/media/menu.png) |
+| Magnification wave | Context menu and window list |
+| ![System Settings](docs/media/settings.png) | ![Vertical dock](docs/media/vertical.png) |
+| System Settings | Dock on the left edge |
+
+The minimize animation and the magnification wave in motion:
+
+![Genie and magnification](docs/media/demo.gif)
+
+-->
+
+## 📦 Installation
+
+**From a release** (recommended):
+
+```bash
+curl -LO https://github.com/azateser/aurora-dock/releases/latest/download/aurora-dock-0.1.0.tar.gz
+tar -xzf aurora-dock-0.1.0.tar.gz && cd aurora-dock-0.1.0
+./scripts/install.sh
 ```
-git clone <repo> aurora && cd aurora
+
+**From source:**
+
+```bash
+git clone https://github.com/azateser/aurora-dock.git && cd aurora-dock
 ./scripts/install.sh
 ```
 
@@ -64,7 +134,7 @@ If it is not installed, Aurora uses the openly licensed Inter.
 KDE Plasma 6 (Wayland). Optional: `gcc` and `wayland-scanner`
 (so the minimize animation targets the dock icon).
 
-## Running
+## ▶️ Running
 
 Just the dock on top of your current desktop:
 
@@ -87,42 +157,7 @@ and choosing **Aurora Settings**.
 <!-- Remove this comment once the images are added under docs/media/.
      Which images are needed: docs/media/README.md
 
-## Screenshots
-
-| | |
-|---|---|
-| ![Magnification wave](docs/media/magnify.png) | ![Context menu](docs/media/menu.png) |
-| Magnification wave | Context menu and window list |
-| ![System Settings](docs/media/settings.png) | ![Vertical dock](docs/media/vertical.png) |
-| System Settings | Dock on the left edge |
-
-The minimize animation and the magnification wave in motion:
-
-![Genie and magnification](docs/media/demo.gif)
-
--->
-
-## What works today
-
-**Dock** — macOS's cosine magnification wave, drag-and-drop reordering,
-context menu, tooltips, bounce animation, running indicators, trash. It
-works on all four screen edges.
-
-**Settings** — a separate window laid out like macOS System Settings:
-our own traffic lights, rounded corners, shadow, sidebar. The Desktop &
-Dock panel manages eight settings.
-
-**Window management** — the right-click menu lists the application's open
-windows with their titles; clicking one switches to that window. Clicking
-the icon brings all of the application's windows to the front.
-
-**Minimize animation** — the Genie (magiclamp) effect shrinks the window
-toward the application's own dock icon. This requires reporting icon
-positions to KWin; details below.
-
----
-
-## Roadmap
+## 🗺️ Roadmap
 
 Roughly ordered by priority.
 
@@ -159,7 +194,7 @@ Roughly ordered by priority.
 
 ---
 
-## Directory structure
+## 📁 Directory structure
 
 ```
 shell/
@@ -180,7 +215,7 @@ scripts/                 install, run and development scripts
 
 ---
 
-## Design system
+## 🎨 Design system
 
 All visual values live in `shell/Aurora/Design/Tokens.qml`. Raw colors or
 measurements are **never written** in QML files; every value is read from
@@ -222,7 +257,7 @@ they look more opaque when blur is off.
 
 ---
 
-## Platform constraints and workarounds
+## 🔧 Platform constraints and workarounds
 
 This section records the constraints encountered during development that
 shaped the code. The decisions here are not arbitrary; read the reasoning
@@ -331,7 +366,7 @@ next round, the response time doubles.
 
 ---
 
-## Persistent settings
+## 💾 Persistent settings
 
 `~/.config/aurora/dock.json`
 
@@ -348,7 +383,7 @@ copied under `~/.config/autostart`.
 
 ---
 
-## Icons
+## 🖼️ Icons
 
 Files under `assets/icons/` take precedence over the system theme. The
 file name must match the `.desktop` id:
@@ -368,7 +403,7 @@ directly. Icons coming from the system theme are placed inside the
 
 ---
 
-## License
+## ⚖️ License
 
 **All rights reserved.** Aurora can be used free of charge, but
 redistribution, modification and commercial use are subject to
