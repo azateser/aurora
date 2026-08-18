@@ -200,7 +200,7 @@ PanelWindow {
             case "reveal":    Apps.showInFiles(app);     break
             case "hide":      Apps.hideApp(app);         break
             case "quit":      Apps.quitApp(app);         break
-            case "showall":   Apps.activate(app);        break
+            case "showall":   Apps.showAllWindows(app);   break
             case "emptytrash": Apps.emptyTrash();          break
             case "open":
                 if (Apps.activate(app)) menuIndex >= 0
@@ -305,6 +305,9 @@ PanelWindow {
 
     // ── Bırakma (settle) ─────────────────────────────────────────
     property int  bounceIndex: -1
+
+    // Basılı tutulan ikon (tıklama efekti)
+    property int  pressedIndex: -1
 
     // Üzerine dosya sürüklenen ikon (çöp kutusu vurgusu)
     property int  dropTarget: -1
@@ -418,6 +421,9 @@ PanelWindow {
                 required property int index
 
                 readonly property bool held: dock.dragIndex === index
+
+                // Fare basılıyken koyu katman gösterilir
+                readonly property bool pressed: dock.pressedIndex === index
                 readonly property bool settlingMe:
                     dock.settling && dock.lastDragged === index
 
@@ -560,6 +566,17 @@ PanelWindow {
                                 Apps.moveToTrash(drop.urls)
                                 drop.accept(Qt.MoveAction)
                             }
+                        }
+                    }
+
+                    // Tıklama efekti: kısa süreli koyu katman
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width * Tokens.size.dockIconRadius
+                        color: Tokens.color.iconPress
+                        opacity: slot.pressed ? 1 : 0
+                        Behavior on opacity {
+                            NumberAnimation { duration: 90 }
                         }
                     }
 
@@ -834,6 +851,7 @@ PanelWindow {
             menu.open = false
             candidate = hit
             if (candidate < 0) return
+            dock.pressedIndex = hit
             pressX = e.x
             pressY = e.y
         }
@@ -850,6 +868,7 @@ PanelWindow {
                 dock.grabDY = ly - (dock.pad + dock.base
                                     - dock.sizeOf(candidate) / 2)
                 dock.heldSize = dock.sizeOf(candidate)
+                dock.pressedIndex = -1
                 dock.dropIndex = candidate
                 dock.dragIndex = candidate
             }
@@ -905,6 +924,8 @@ PanelWindow {
         }
 
         onReleased: (e) => {
+            dock.pressedIndex = -1
+
             // Sürükleme başlamadıysa bu bir tıklamadır
             if (dock.dragIndex < 0) {
                 const hit = candidate

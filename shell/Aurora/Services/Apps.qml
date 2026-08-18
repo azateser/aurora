@@ -422,15 +422,63 @@ QtObject {
         return item.exec.split(" ")[0].split("/").pop()
     }
 
+    // Pencere işlemleri KWin script'i üzerinden yapılır: süreç
+    // öldürmek (pkill) yanlış eşleşmelerde başka uygulamaları da
+    // kapatıyordu.
+    function kwin(js) {
+        const f = "/tmp/aurora-kwin-$USER.js"
+        run("cat > " + f + " <<'AURORA_JS'\n" + js + "\nAURORA_JS\n"
+          + "qdbus6 org.kde.KWin /Scripting "
+          + "org.kde.kwin.Scripting.loadScript " + f + " aurora-cmd "
+          + ">/dev/null 2>&1; "
+          + "qdbus6 org.kde.KWin /Scripting "
+          + "org.kde.kwin.Scripting.start >/dev/null 2>&1; "
+          + "sleep 0.4; qdbus6 org.kde.KWin /Scripting "
+          + "org.kde.kwin.Scripting.unloadScript aurora-cmd >/dev/null 2>&1")
+    }
+
+    // Verilen uygulamanın pencerelerini bulan ortak JS parçası
+    function winLoop(appId, body) {
+        return "var L = workspace.windowList ? workspace.windowList()"
+             + " : workspace.clientList();\n"
+             + "for (var i = 0; i < L.length; i++) {\n"
+             + "  var w = L[i];\n"
+             + "  if (!w || w.skipTaskbar || w.desktopWindow || w.dock)"
+             + " continue;\n"
+             + "  var id = (w.desktopFileName || w.resourceClass || '')"
+             + ".toString().toLowerCase().replace(/\\.desktop$/, '');\n"
+             + "  if (id.indexOf('" + appId + "') < 0) continue;\n"
+             + body + "\n}"
+    }
+
+    function appKey(item) {
+        // KWin'in bildirdiği kimlikle eşleşecek en kısa anahtar
+        const id = (item.id || "").toLowerCase()
+        const tail = id.split(".").pop()
+        return tail.length >= 3 ? tail : id
+    }
+
     function quitApp(item) {
-        const b = binOf(item)
-        if (b) run("pkill -TERM -x " + JSON.stringify(b))
+        if (!item) return
+        kwin(winLoop(appKey(item), "  w.closeWindow();"))
     }
 
     function hideApp(item) {
-        // KWin'de pencere gizleme için minimize edilir
-        const b = binOf(item)
-        if (b) run("pkill -STOP -x " + JSON.stringify(b) + " 2>/dev/null; true")
+        if (!item) return
+        kwin(winLoop(appKey(item), "  w.minimized = true;"))
+    }
+
+    function focusApp(item) {
+        if (!item) return false
+        kwin(winLoop(appKey(item),
+             "  if (w.minimized) w.minimized = false;\n"
+           + "  workspace.activeWindow = w;\n  break;"))
+        return true
+    }
+
+    function showAllWindows(item) {
+        if (!item) return
+        kwin(winLoop(appKey(item), "  if (w.minimized) w.minimized = false;"))
     }
 
     function showInFiles(item) {
@@ -488,6 +536,9 @@ QtObject {
     function activate(item) {
         if (!item || !item.exec) return false
         const wasRunning = isRunning(item)
+
+        // Zaten açıksa pencereye odaklan, yeni kopya açma
+        if (wasRunning) { focusApp(item); return false }
 
         // Exec alanındaki %f, %u gibi yer tutucular temizlenir
         const cmd = item.exec.replace(/%[fFuUdDnNickvm]/g, "").trim()
