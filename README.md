@@ -3,10 +3,35 @@
 Linux için macOS benzeri bir masaüstü kabuğu. KWin compositor'ünün
 üzerinde çalışır, arayüzün tamamı QML ile yazılmıştır.
 
-Şu an dock katmanı tamamlanmıştır: büyütme dalgası, sürükle-bırak,
-bağlam menüsü, gerçek uygulama entegrasyonu, cam efekti ve blur.
+## Amaç
+
+Linux masaüstlerinin görünümünü beğenmeyip macOS'un arayüz kalitesini
+isteyenler için, **işletim sistemini değiştirmeden** o deneyimi sunmak.
+
+Aurora bir dağıtım ya da compositor değil — mevcut KDE Plasma kurulumunun
+üzerine geçen bir arayüz katmanı. Alttaki sistem (KWin, Wayland, pencere
+yönetimi) olduğu gibi kalır; Aurora yalnızca gördüğünüz ve dokunduğunuz
+kısmı değiştirir.
+
+Hedef "benzer" değil **birebir** olmak: ikon büyütme eğrisi, boşluk
+oranları, animasyon süreleri ve renkler Apple'ın kendi ölçülerinden
+türetilmiştir. Ayrıntılar aşağıdaki tasarım sistemi bölümünde.
 
 ---
+
+## Kurulum
+
+```
+git clone <repo> aurora && cd aurora
+./scripts/install.sh
+```
+
+Kurulum betiği bağımlılıkları denetler, yardımcı programı derler,
+Wayland protokol iznini ve KWin pencere kuralını ayarlar.
+
+**Gerekenler:** `quickshell` (Arch'ta `noctalia-qs`), `qt6-tools`,
+KDE Plasma 6 (Wayland). İsteğe bağlı: `gcc` ve `wayland-scanner`
+(küçültme animasyonunun dock ikonuna gitmesi için).
 
 ## Çalıştırma
 
@@ -23,6 +48,65 @@ oturumunda, hot reload ile:
 ./scripts/dev.sh
 ```
 
+Ayarlar penceresi dock'taki ayarlar ikonuna sağ tıklayıp
+**Aurora Ayarları** ile açılır.
+
+---
+
+## Şu an çalışanlar
+
+**Dock** — macOS'un kosinüs büyütme dalgası, sürükle-bırak yeniden
+sıralama, bağlam menüsü, tooltip, zıplama animasyonu, çalışan
+göstergeleri, çöp kutusu. Dört ekran kenarında da çalışır.
+
+**Ayarlar** — macOS System Settings düzeninde ayrı bir pencere:
+kendi çizdiğimiz trafik ışıkları, yuvarlak köşeler, gölge, kenar çubuğu.
+Masaüstü ve Dock paneli sekiz ayarı yönetir.
+
+**Pencere yönetimi** — sağ tık menüsünde uygulamanın açık pencereleri
+başlıklarıyla listelenir, tıklayınca o pencereye geçilir. İkona tıklayınca
+uygulamanın tüm pencereleri öne gelir.
+
+**Küçültme animasyonu** — Genie (magiclamp) efekti pencereyi uygulamanın
+kendi dock ikonuna doğru büzer. Bunun için KWin'e ikon konumları
+bildirilir; ayrıntısı aşağıda.
+
+---
+
+## Yol haritası
+
+Sıralama kabaca öncelik sırasına göre.
+
+### Sonraki
+
+- **Üst bar** — şu an yalnızca saat var. Menü çubuğu, durum ikonları,
+  kontrol merkezi gerekiyor.
+- **Küçültülmüş pencere önizlemesi** — macOS küçültülen pencerenin
+  görüntüsünü gösterir; biz uygulama ikonunu gösteriyoruz. KWin'in
+  `ScreenShot2.CaptureWindow` metodu var ama ham piksel verisini dosya
+  tanıtıcısıyla döndürüyor, ayrı bir yardımcı gerekiyor.
+- **Ayarlar panelleri** — Görünüm, Duvar Kağıdı, Ekranlar panelleri
+  kenar çubuğunda duruyor ama içleri boş.
+
+### Sonra
+
+- **Launchpad** — şu an Apps ikonu Vicinae'yi açıyor, kendi
+  başlatıcımız olmalı.
+- **Uygulama tasarım sistemi** — `Aurora/Controls/` altında dokuz kontrol
+  var (slider, toggle, popup, checkbox…). Finder, Terminal gibi
+  uygulamalar için genişletilmeli.
+- **Bildirim merkezi** ve **Spotlight benzeri arama**.
+
+### Bilinen kısıtlar
+
+- **Çalışan uygulama tespiti** süreç listesine bakar; penceresi olmayan
+  arka plan servisleri bazen görünebilir. `wlr-foreign-toplevel`
+  KWin'de desteklenmediği için doğrudan pencere listesi alınamıyor.
+- **Bellek tabanı ~110 MB** — Qt/Mesa GPU bağlamı. Qt'den ayrılmadan
+  düşürülemiyor. İleride eklenecek uygulamalar aynı süreçte çalışacağı
+  için bu maliyet bir kez ödenir.
+- **Çoklu monitör** denenmedi.
+
 ---
 
 ## Dizin yapısı
@@ -32,11 +116,16 @@ shell/
   shell.qml              tam kabuk giriş noktası
   dock-only.qml          yalnızca dock (mevcut masaüstü üzerinde)
   Aurora/Design/         tasarım sistemi (Tokens, Config)
-  Aurora/Services/       veri katmanı (Apps)
+  Aurora/Services/       veri katmanı (Apps, Settings, WindowFx, AuroraApps)
+  Aurora/Controls/       yeniden kullanılabilir kontroller
   modules/               Dock, TopBar, Wallpaper
   components/            ContextMenu, MenuPanel
-assets/icons/            macOS ikonları (.desktop kimliğiyle adlandırılmış)
-scripts/                 çalıştırma ve geliştirme betikleri
+  apps/settings/         Sistem Ayarları uygulaması
+assets/icons/            dock ikonları (.desktop kimliğiyle adlandırılmış)
+assets/settings-icons/   ayarlar paneli ikonları (512px)
+assets/glyphs/           SF Symbols (tik, pencere)
+helper/                  Wayland yardımcı programı (küçültme hedefi)
+scripts/                 kurulum, çalıştırma ve geliştirme betikleri
 ```
 
 ---
@@ -104,6 +193,29 @@ değiştirmeden önce nedenini okuyun.
 Süreç adı eşleştirmesi dört yolla denenir: tam ad, `ps` tarafından
 15 karaktere kesilmiş hal, ilk parça (`helium-browser` → `helium`),
 ve `.desktop` kimliğinin son parçası (`org.kde.konsole` → `konsole`).
+
+### KWin küçültme animasyonunun hedefini bilmiyor
+
+Genie (magiclamp) efekti pencereyi `Window.iconGeometry`'ye doğru büzer.
+Bu değer salt okunur ve yalnızca `org_kde_plasma_window_management`
+protokolünden doldurulur. Hedef yoksa efekt imleç konumuna gider.
+
+Protokol Wayland registry'sinde **görünmez** — KWin onu bir global filtre
+ile gizler. `wayland-info` çıktısında olmaması "derlenmemiş" izlenimi
+verir, oysa açılması mümkündür: uygulamanın `.desktop` dosyasına
+
+```
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management
+```
+
+anahtarı eklenip `kbuildsycoca6` çalıştırılır. `Exec` yolu ikilinin
+gerçek (canonical) yolu olmalıdır.
+
+İki incelik daha: `set_minimized_geometry` KWin'in tanıdığı bir yüzey
+ister (yardımcı kendi layer-shell yüzeyini açar), ve yüzey kapanınca
+KWin geometriyi düşürür (süreç açık kalmalı).
+
+`helper/README.md` derleme ve kurulum ayrıntılarını içerir.
 
 ### Quickshell'in `DesktopEntries` API'si boş dönüyor
 
@@ -199,9 +311,19 @@ karesinin içine oturtulur, böylece dock boyunca görünüm tutarlı kalır.
 
 ---
 
-## Lisans notu
+## Lisans
 
-`assets/icons/` altındaki ikonlar Apple'ın tasarımlarının
-kopyalarıdır ve yalnızca kişisel kullanım içindir. Proje
-dağıtılacaksa bu klasör değiştirilmelidir; kod bunu destekler,
-dosya adları aynı kaldığı sürece başka bir set sorunsuz çalışır.
+Kod **MIT** lisansı altındadır (`LICENSE`).
+
+**Varlıklar lisans kapsamı dışındadır.** `assets/` altındaki ikonlar
+Apple'ın tasarımlarının kopyalarıdır; telif hakkı Apple'a aittir ve
+yeniden dağıtım izni yoktur. Depoda geliştirme kolaylığı için
+bulunurlar. Aurora'yı paketleyip dağıtacaksanız bu klasörleri kendi
+setinizle değiştirin — kod bunu destekler, dosya adları
+(`.desktop` kimliği) aynı kaldığı sürece herhangi bir set çalışır.
+
+Aynı durum yazı tipi için de geçerlidir: SF Pro repoda **yoktur**.
+Sisteminizde kuruluysa Aurora onu kullanır, değilse açık lisanslı
+Inter'e düşer. Bu davranış `Tokens.qml` içinde `hasSF` ile denetlenir.
+
+Aurora, Apple Inc. ile ilişkili değildir.
