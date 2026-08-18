@@ -10,6 +10,10 @@ Item {
     property bool open: false
 
     property real arrowAt: -1
+    property bool flipX: false
+    property bool flipY: false
+    property bool vertEdge: false
+    property real arrowTarget: 0
 
     signal triggered(var entry)
 
@@ -34,6 +38,10 @@ Item {
         anchorX: root.anchorX
         anchorBottom: root.anchorBottom
         arrowAt: root.arrowAt
+        flipX: root.flipX
+        flipY: root.flipY
+        vertEdge: root.vertEdge
+        arrowTarget: root.arrowTarget
         open: root.open
 
         onTriggered: entry => {
@@ -43,7 +51,10 @@ Item {
 
         onSubmenuRequested: (entry, rowY) => {
             sub.model = entry.submenu
-            sub.anchorX = main.x + main.width - Tokens.size.menuSubOverlap
+            sub.flipX = root.flipX
+            sub.anchorX = root.flipX
+                ? main.x + Tokens.size.menuSubOverlap
+                : main.x + main.width - Tokens.size.menuSubOverlap
             sub.anchorBottom = main.y + rowY + sub.height
                              + Tokens.size.menuPadY
             sub.open = true

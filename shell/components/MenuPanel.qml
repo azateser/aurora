@@ -9,6 +9,10 @@ Item {
     property var model: []
     property real anchorX: 0
     property real anchorBottom: 0
+
+    property bool flipX: false
+    property bool flipY: false
+    property real limitH: 0
     property bool open: false
 
     property bool showArrow: true
@@ -36,12 +40,22 @@ Item {
 
     transform: [
         Scale {
-            origin.x: root.gac
-            origin.y: root.height
+            origin.x: root.sideArrow
+                        ? (root.flipX ? root.width : 0)
+                        : root.ac
+            origin.y: root.sideArrow
+                        ? root.ac
+                        : (root.flipY ? 0 : root.height)
             xScale: root.sc
             yScale: root.sc
         },
-        Translate { y: (1 - root.t) * Tokens.size.menuRise }
+        Translate {
+            x: root.sideArrow
+                 ? (root.flipX ? 1 : -1) * (1 - root.t) * Tokens.size.menuRise
+                 : 0
+            y: root.sideArrow ? 0
+                 : (root.flipY ? -1 : 1) * (1 - root.t) * Tokens.size.menuRise
+        }
     ]
 
     readonly property real panelW:
@@ -50,20 +64,44 @@ Item {
     readonly property real panelH:
         content.height + Tokens.size.menuPadY * 2
 
-    width:  panelW
-    height: panelH + arrowH
+    readonly property bool sideArrow: root.vertEdge
 
-    x: anchorX
-    y: Math.max(Tokens.space.sm, anchorBottom - height)
+    property bool vertEdge: false
+
+    width:  panelW + (sideArrow ? arrowH : 0)
+    height: panelH + (sideArrow ? 0 : arrowH)
+
+    x: root.flipX ? anchorX - width : anchorX
+    y: root.flipY
+         ? anchorBottom
+         : Math.max(Tokens.space.sm, anchorBottom - height)
 
     readonly property real gw:  panelW
     readonly property real gh:  panelH
     readonly property real gr:  Tokens.radius.lg
     readonly property real gah: arrowH
-    readonly property real gaw: gah * 2.2
+    readonly property real gaw: gah * 2.4
     readonly property real gar: Tokens.size.menuArrowRadius
-    readonly property real gac: Tokens.size.menuArrowX
-    readonly property real gax: gac - gaw / 2
+
+    readonly property string arrowSide:
+        !showArrow      ? "none"
+      : root.sideArrow  ? (root.flipX ? "right" : "left")
+      : (root.flipY ? "top" : "bottom")
+
+    readonly property real bx: (arrowSide === "left") ? gah : 0
+    readonly property real by: (arrowSide === "top")  ? gah : 0
+
+    readonly property real ac: root.sideArrow
+        ? by + Math.min(gh - gr - gaw / 2,
+                Math.max(gr + gaw / 2, root.arrowAlong))
+        : bx + Math.min(gw - gr - gaw / 2,
+                Math.max(gr + gaw / 2, root.arrowAlong))
+
+    property real arrowTarget: 0
+
+    readonly property real arrowAlong: root.sideArrow
+        ? root.arrowTarget - root.y
+        : root.arrowTarget - root.x
 
     Shape {
         id: body
@@ -88,41 +126,135 @@ Item {
             joinStyle: ShapePath.RoundJoin
             capStyle: ShapePath.RoundCap
 
-            startX: root.gr; startY: 0
+            startX: root.bx + root.gr
+            startY: root.by
 
-            PathLine { x: root.gw - root.gr; y: 0 }
+            PathLine { x: root.bx + root.gw - root.gr; y: root.by }
             PathArc {
-                x: root.gw; y: root.gr
-                radiusX: root.gr; radiusY: root.gr
-            }
-            PathLine { x: root.gw; y: root.gh - root.gr }
-            PathArc {
-                x: root.gw - root.gr; y: root.gh
+                x: root.bx + root.gw; y: root.by + root.gr
                 radiusX: root.gr; radiusY: root.gr
             }
 
-            PathLine { x: root.gax + root.gaw; y: root.gh }
             PathLine {
-                x: root.gac + root.gar * 0.8
-                y: root.gh + root.gah - root.gar * 0.8
+                x: root.bx + root.gw
+                y: root.arrowSide === "right" ? root.ac - root.gaw / 2
+                                              : root.by + root.gh - root.gr
+            }
+            PathLine {
+                x: root.arrowSide === "right"
+                     ? root.bx + root.gw + root.gah - root.gar * 0.8
+                     : root.bx + root.gw
+                y: root.arrowSide === "right" ? root.ac - root.gar * 0.8
+                                              : root.by + root.gh - root.gr
             }
             PathQuad {
-                x: root.gac - root.gar * 0.8
-                y: root.gh + root.gah - root.gar * 0.8
-                controlX: root.gac
-                controlY: root.gh + root.gah
+                x: root.arrowSide === "right"
+                     ? root.bx + root.gw + root.gah - root.gar * 0.8
+                     : root.bx + root.gw
+                y: root.arrowSide === "right" ? root.ac + root.gar * 0.8
+                                              : root.by + root.gh - root.gr
+                controlX: root.bx + root.gw + root.gah
+                controlY: root.ac
             }
-            PathLine { x: root.gax; y: root.gh }
+            PathLine {
+                x: root.bx + root.gw
+                y: root.arrowSide === "right" ? root.ac + root.gaw / 2
+                                              : root.by + root.gh - root.gr
+            }
 
-            PathLine { x: root.gr; y: root.gh }
+            PathLine { x: root.bx + root.gw; y: root.by + root.gh - root.gr }
             PathArc {
-                x: 0; y: root.gh - root.gr
+                x: root.bx + root.gw - root.gr; y: root.by + root.gh
                 radiusX: root.gr; radiusY: root.gr
             }
-            PathLine { x: 0; y: root.gr }
+
+            PathLine {
+                x: root.arrowSide === "bottom" ? root.ac + root.gaw / 2
+                                               : root.bx + root.gr
+                y: root.by + root.gh
+            }
+            PathLine {
+                x: root.arrowSide === "bottom" ? root.ac + root.gar * 0.8
+                                               : root.bx + root.gr
+                y: root.arrowSide === "bottom"
+                     ? root.by + root.gh + root.gah - root.gar * 0.8
+                     : root.by + root.gh
+            }
+            PathQuad {
+                x: root.arrowSide === "bottom" ? root.ac - root.gar * 0.8
+                                               : root.bx + root.gr
+                y: root.arrowSide === "bottom"
+                     ? root.by + root.gh + root.gah - root.gar * 0.8
+                     : root.by + root.gh
+                controlX: root.ac
+                controlY: root.by + root.gh + root.gah
+            }
+            PathLine {
+                x: root.arrowSide === "bottom" ? root.ac - root.gaw / 2
+                                               : root.bx + root.gr
+                y: root.by + root.gh
+            }
+
+            PathLine { x: root.bx + root.gr; y: root.by + root.gh }
             PathArc {
-                x: root.gr; y: 0
+                x: root.bx; y: root.by + root.gh - root.gr
                 radiusX: root.gr; radiusY: root.gr
+            }
+
+            PathLine {
+                x: root.bx
+                y: root.arrowSide === "left" ? root.ac + root.gaw / 2
+                                             : root.by + root.gr
+            }
+            PathLine {
+                x: root.arrowSide === "left"
+                     ? root.bx - root.gah + root.gar * 0.8 : root.bx
+                y: root.arrowSide === "left" ? root.ac + root.gar * 0.8
+                                             : root.by + root.gr
+            }
+            PathQuad {
+                x: root.arrowSide === "left"
+                     ? root.bx - root.gah + root.gar * 0.8 : root.bx
+                y: root.arrowSide === "left" ? root.ac - root.gar * 0.8
+                                             : root.by + root.gr
+                controlX: root.bx - root.gah
+                controlY: root.ac
+            }
+            PathLine {
+                x: root.bx
+                y: root.arrowSide === "left" ? root.ac - root.gaw / 2
+                                             : root.by + root.gr
+            }
+
+            PathLine { x: root.bx; y: root.by + root.gr }
+            PathArc {
+                x: root.bx + root.gr; y: root.by
+                radiusX: root.gr; radiusY: root.gr
+            }
+
+            PathLine {
+                x: root.arrowSide === "top" ? root.ac - root.gaw / 2
+                                            : root.bx + root.gr
+                y: root.by
+            }
+            PathLine {
+                x: root.arrowSide === "top" ? root.ac - root.gar * 0.8
+                                            : root.bx + root.gr
+                y: root.arrowSide === "top"
+                     ? root.by - root.gah + root.gar * 0.8 : root.by
+            }
+            PathQuad {
+                x: root.arrowSide === "top" ? root.ac + root.gar * 0.8
+                                            : root.bx + root.gr
+                y: root.arrowSide === "top"
+                     ? root.by - root.gah + root.gar * 0.8 : root.by
+                controlX: root.ac
+                controlY: root.by - root.gah
+            }
+            PathLine {
+                x: root.arrowSide === "top" ? root.ac + root.gaw / 2
+                                            : root.bx + root.gr
+                y: root.by
             }
         }
     }
@@ -131,6 +263,9 @@ Item {
         id: panel
         width: root.panelW
         height: root.panelH
+
+        x: root.bx
+        y: root.by
 
         Column {
             id: content

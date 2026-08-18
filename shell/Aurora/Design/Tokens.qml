@@ -213,12 +213,15 @@ QtObject {
         readonly property int  menuMinWidth:  190
         readonly property int  menuRowHeight:  26
         readonly property int  menuMaxRows:     9
+        readonly property int  menuMaxWidth:  260
+        readonly property int  menuSubWidth:  220
         readonly property int  menuPadX:       12
         readonly property int  menuPadY:        6
         readonly property int  menuSepGap:     11
         readonly property int  menuRise:       10
         readonly property real menuShrink:   0.70
         readonly property int  menuGap:        42
+        readonly property int  menuSideGap:    58
         readonly property int  menuArrow:       7
         readonly property real menuArrowRadius: 2.2
         readonly property int  menuHiliteInset: 5

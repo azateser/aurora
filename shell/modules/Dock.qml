@@ -84,6 +84,14 @@ PanelWindow {
             width:  menu.open ? menu.panelW : 0
             height: menu.open ? menu.panelH : 0
         }
+
+        Region {
+            readonly property bool on: menu.open && menu.subOpen
+            x: on ? menu.subX : 0
+            y: on ? menu.subY : 0
+            width:  on ? menu.subW : 0
+            height: on ? menu.subH : 0
+        }
     }
 
     readonly property int iconMax: Settings.dockIconMax
@@ -114,196 +122,20 @@ PanelWindow {
         }
 
         Region {
-            readonly property bool live: dock.dragIndex < 0 && 0 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(0) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(0, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(0, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
+            readonly property int rise:
+                Math.max(0, dock.iconMax - dock.base - dock.padY)
+            x: dock.vert ? (dock.atLeft ? plate.x : plate.x - rise) : plate.x
+            y: dock.vert ? plate.y : (dock.atTop ? plate.y : plate.y - rise)
+            width:  dock.vert ? plate.width + rise : plate.width
+            height: dock.vert ? plate.height : plate.height + rise
         }
+
         Region {
-            readonly property bool live: dock.dragIndex < 0 && 1 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(1) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(1, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(1, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 2 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(2) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(2, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(2, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 3 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(3) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(3, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(3, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 4 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(4) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(4, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(4, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 5 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(5) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(5, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(5, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 6 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(6) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(6, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(6, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 7 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(7) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(7, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(7, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 8 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(8) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(8, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(8, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 9 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(9) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(9, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(9, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 10 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(10) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(10, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(10, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 11 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(11) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(11, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(11, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 12 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(12) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(12, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(12, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 13 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(13) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(13, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(13, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 14 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(14) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(14, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(14, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 15 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(15) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(15, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(15, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 16 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(16) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(16, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(16, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 17 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(17) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(17, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(17, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 18 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(18) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(18, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(18, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 19 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(19) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(19, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(19, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 20 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(20) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(20, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(20, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 21 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(21) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(21, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(21, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 22 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(22) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(22, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(22, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
-        }
-        Region {
-            readonly property bool live: dock.dragIndex < 0 && 23 < dock.apps.length
-            readonly property real sz: live ? dock.drawSize(23) : 0
-            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(23, sz)) : 0
-            y: live ? (dock.vert ? dock.maskMain(23, sz) : dock.maskCross(sz)) : 0
-            width:  sz
-            height: sz
+            readonly property bool on: dock.dragIndex >= 0 || menu.open
+            x: 0
+            y: on ? 0 : dock.height
+            width:  on ? dock.width : 0
+            height: on ? dock.height : 0
         }
 
         Region {
@@ -314,11 +146,15 @@ PanelWindow {
         }
     }
 
-    readonly property int menuRoom:
-        Tokens.size.menuMaxRows * Tokens.size.menuRowHeight
-      + Tokens.size.menuPadY * 2 + Tokens.size.menuGap
-      + dock.padY * 2 + dock.base
-      + Tokens.size.dockBottomGap + Tokens.space.xl
+    readonly property int menuRoom: dock.vert
+        ? dock.padY * 2 + dock.base
+        + Tokens.size.dockBottomGap + Tokens.size.menuGap
+        + Tokens.size.menuMaxWidth + Tokens.size.menuSubWidth
+        + Tokens.space.xl
+        : Tokens.size.menuMaxRows * Tokens.size.menuRowHeight
+        + Tokens.size.menuPadY * 2 + Tokens.size.menuGap
+        + dock.padY * 2 + dock.base
+        + Tokens.size.dockBottomGap + Tokens.space.xl
 
     readonly property int thickness: Math.max(
         dock.iconMax + Tokens.size.dockHoverSlack
@@ -421,19 +257,24 @@ PanelWindow {
 
         const sz = dock.sizeOf(i)
 
+        menu.flipX = dock.atRight
+        menu.flipY = dock.atTop
+        menu.vertEdge = dock.vert
+
         if (dock.vert) {
             const cy = plate.y + centerOf(order(i))
             menu.anchorX = dock.atLeft
-                ? plate.x + plate.width + Tokens.size.menuGap
-                : plate.x - Tokens.size.menuGap
+                ? plate.x + plate.width + Tokens.size.menuSideGap
+                : plate.x - Tokens.size.menuSideGap
             menu.anchorBottom = cy + Tokens.size.menuArrowX
+            menu.arrowTarget = cy
         } else {
             const realCenter = plate.x + centerOf(order(i))
             menu.anchorX = realCenter - Tokens.size.menuArrowX
-            const iconTop = dock.atTop
+            menu.anchorBottom = dock.atTop
                 ? plate.y + dock.padY + sz + Tokens.size.menuGap
                 : plate.y + dock.pad + dock.base - sz - Tokens.size.menuGap
-            menu.anchorBottom = iconTop
+            menu.arrowTarget = realCenter
         }
         menu.open = true
     }
