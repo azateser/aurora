@@ -192,6 +192,23 @@ PanelWindow {
 
     property int menuIndex: -1
 
+    property string focusUuid: ""
+
+    Connections {
+        target: Apps
+        function onWinRevisionChanged() {
+            let cur = ""
+            const w = Apps.windows
+            for (const id in w)
+                for (const x of w[id])
+                    if (x.active) { cur = x.uuid; break }
+            if (cur !== "" && cur !== dock.focusUuid) {
+                if (dock.focusUuid !== "" && menu.open) menu.open = false
+                dock.focusUuid = cur
+            }
+        }
+    }
+
     function openMenu(i) {
         if (i < 0 || i >= apps.length) return
         menuIndex = i
@@ -218,6 +235,21 @@ PanelWindow {
         }
 
         const items = []
+        const wins = Apps.windowsOf(app)
+
+        if (wins.length > 0) {
+            for (let w = 0; w < wins.length; w++) {
+                items.push({
+                    label: wins[w].title || app.name,
+                    kind: "item",
+                    checked: wins[w].active,
+                    window: true,
+                    act: "focuswin",
+                    uuid: wins[w].uuid
+                })
+            }
+            items.push({ kind: "separator" })
+        }
 
         if (AuroraApps.isAurora(app.id)) {
             items.push({ label: "Aurora Ayarları", kind: "item", act: "aurora" })
@@ -225,6 +257,7 @@ PanelWindow {
         }
 
         if (running) {
+            items.push({ label: "Yeni Pencere", kind: "item", act: "newwin" })
             items.push({ label: "Tüm Pencereleri Göster", kind: "item",
                          act: "showall" })
             items.push({ kind: "separator" })
@@ -282,6 +315,7 @@ PanelWindow {
     function runMenuAction(entry) {
         if (menuIndex < 0 || !entry || !entry.act) return
         const app = apps[menuIndex]
+        menu.open = false
 
         switch (entry.act) {
             case "pin":
@@ -297,6 +331,8 @@ PanelWindow {
                 if (dock.bounceIndex === menuIndex) dock.bounceIndex = -1
                 break
             case "showall":   Apps.showAllWindows(app);   break
+            case "focuswin":  Apps.focusWindow(entry.uuid); break
+            case "newwin":    Apps.newWindow(app);          break
             case "aurora":    AuroraApps.open(app.id);    break
             case "emptytrash": Apps.emptyTrash();          break
 
@@ -906,6 +942,15 @@ PanelWindow {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
 
+        function overMenu(px, py) {
+            if (!menu.open) return false
+            if (px >= menu.panelX && px <= menu.panelX + menu.panelW
+             && py >= menu.panelY && py <= menu.panelY + menu.panelH) return true
+            return menu.subOpen
+                && px >= menu.subX && px <= menu.subX + menu.subW
+                && py >= menu.subY && py <= menu.subY + menu.subH
+        }
+
         readonly property real originMain: dock.vert
             ? (dock.height - dock.plateWidth) / 2
             : (dock.width  - dock.plateWidth) / 2
@@ -928,6 +973,7 @@ PanelWindow {
         }
 
         onPressed: (e) => {
+            if (overMenu(e.x, e.y)) { e.accepted = false; return }
             const lx = dock.mainOf(e.x, e.y)
                      - dock.crossOf(plate.y, plate.x)
             const ly = dock.crossOf(e.x, e.y)
@@ -950,6 +996,7 @@ PanelWindow {
         }
 
         onPositionChanged: (e) => {
+            if (menu.open) menuLeave.stop()
             const lx = dock.mainOf(e.x, e.y) - originMain
             const ly = dock.crossOf(e.x, e.y)
                      - dock.crossOf(plate.x, plate.y)
@@ -1082,10 +1129,16 @@ PanelWindow {
         }
 
         onExited: {
-            if (menu.open) return
+            if (menu.open) { menuLeave.restart(); return }
             if (dock.dragIndex < 0) dock.active = false
             hoverClear.stop()
             dock.hoverIndex = -1
+        }
+
+        Timer {
+            id: menuLeave
+            interval: Tokens.size.menuLeaveDelay
+            onTriggered: if (menu.open) menu.open = false
         }
 
         Timer {

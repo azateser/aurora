@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
+import Quickshell
 import Aurora.Design
 
 Item {
@@ -298,6 +299,8 @@ Item {
                         isSep ? 0
                               : label.implicitWidth + Tokens.size.menuPadX * 2
                                 + (modelData.submenu ? 24 : 0) + 18
+                                + (modelData.window === true
+                                     ? Tokens.size.menuGlyph + Tokens.space.xs : 0)
 
                     width: content.width
                     height: isSep ? Tokens.size.menuSepGap
@@ -321,16 +324,46 @@ Item {
                         visible: row.clickable && ma.containsMouse
                     }
 
-                    Text {
+                    Image {
                         visible: row.modelData.checked === true
-                        x: Tokens.size.menuPadX - 2
+                        x: Tokens.size.menuPadX - 1
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "✓"
-                        color: ma.containsMouse ? "white" : Tokens.color.text
-                        font {
-                            family:    Tokens.font.pick(Tokens.font.body)
-                            pixelSize: Tokens.font.body
-                            letterSpacing: Tokens.font.tracking(Tokens.font.body)
+                        width:  Tokens.size.menuGlyph
+                        height: Tokens.size.menuGlyph
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        sourceSize.width:  Tokens.size.menuGlyph * 4
+                        sourceSize.height: Tokens.size.menuGlyph * 4
+                        source: "file://" + Quickshell.shellDir
+                                + "/../assets/glyphs/checkmark.png"
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: ma.containsMouse
+                                ? "#ffffff" : Tokens.color.text
+                        }
+                    }
+
+                    Image {
+                        id: winGlyph
+                        visible: row.modelData.window === true
+                        x: Tokens.size.menuPadX + 15
+                        anchors.verticalCenter: parent.verticalCenter
+                        width:  Tokens.size.menuGlyph
+                        height: Tokens.size.menuGlyph
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        sourceSize.width:  Tokens.size.menuGlyph * 4
+                        sourceSize.height: Tokens.size.menuGlyph * 4
+                        source: "file://" + Quickshell.shellDir
+                                + "/../assets/glyphs/macwindow.png"
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: ma.containsMouse
+                                ? "#ffffff" : Tokens.color.text
                         }
                     }
 
@@ -338,6 +371,8 @@ Item {
                         id: label
                         visible: !row.isSep
                         x: Tokens.size.menuPadX + 18
+                             + (row.modelData.window === true
+                                  ? winGlyph.width + Tokens.space.xs : 0)
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label || ""
                         elide: Text.ElideRight
@@ -381,6 +416,16 @@ Item {
                         }
 
                         onClicked: {
+                            if (row.modelData.submenu) return
+                            root.triggered(row.modelData)
+                        }
+                    }
+
+                    TapHandler {
+                        enabled: row.clickable
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
+                        onTapped: {
                             if (row.modelData.submenu) return
                             root.triggered(row.modelData)
                         }

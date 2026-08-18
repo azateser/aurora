@@ -223,12 +223,14 @@ QtObject {
         readonly property int  menuGap:        42
         readonly property int  menuSideGap:    58
         readonly property int  menuArrow:       7
+        readonly property int  menuGlyph:      12
         readonly property real menuArrowRadius: 2.2
         readonly property int  menuHiliteInset: 5
         readonly property int  menuIconInset:  72
         readonly property int  menuSubOverlap:  4
         readonly property int  menuArrowX:     28
         readonly property int  menuSwapDelay:  90
+        readonly property int  menuLeaveDelay: 2500
         readonly property int  menuShadowBlurMax:  40
         readonly property int  menuShadowY:         6
         readonly property real menuShadowOpacity: 0.26

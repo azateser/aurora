@@ -313,6 +313,114 @@ QtObject {
         return tail.length >= 3 && runningSet[tail] === true
     }
 
+    property var windows: ({})
+    property int winRevision: 0
+
+    readonly property Process winScan: Process {
+        running: true
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: line => {
+                const t = String(line).trim()
+                if (t.indexOf("AWIN|") !== 0) return
+                const p = t.split("|")
+                if (p.length < 6) return
+                const id = p[1]
+                if (!root.pendingWins[id]) root.pendingWins[id] = []
+                const arr = root.pendingWins[id]
+                for (let k = 0; k < arr.length; k++)
+                    if (arr[k].uuid === p[4]) return
+                arr.push({ title: p[2], active: p[3] === "1",
+                           uuid: p[4], order: parseInt(p[5]) || 0 })
+            }
+        }
+        onExited: {
+            const a = JSON.stringify(root.windows)
+            const b = JSON.stringify(root.pendingWins)
+            if (a !== b) { root.windows = root.pendingWins; root.winRevision++ }
+            root.pendingWins = ({})
+        }
+    }
+
+    property var pendingWins: ({})
+
+    readonly property Timer winPoll: Timer {
+        interval: 1200
+        running: true
+        repeat: true
+        onTriggered: {
+            if (winScan.running) return
+            root.pendingWins = ({})
+            winScan.command = ["sh", "-c",
+                "S=$(date +%s%N); "
+              + "f=$(mktemp /tmp/aurora-win-XXXXXX.js); "
+              + "sed \"s/@STAMP@/$S/\" > \"$f\" <<'AJS'\n"
+              + "var L = workspace.stackingOrder || workspace.windowList();\n"
+              + "for (var i = 0; i < L.length; i++) {\n"
+              + "  var w = L[i];\n"
+              + "  if (!w || w.skipTaskbar || w.desktopWindow || w.dock) continue;\n"
+              + "  var id = (w.desktopFileName || w.resourceClass || '')"
+              + ".toString().toLowerCase().replace(/\\.desktop$/, '');\n"
+              + "  print('AWIN@STAMP@|' + id + '|' + w.caption + '|'"
+              + " + (w.active ? '1' : '0') + '|' + w.internalId + '|' + i);\n}\n"
+              + "AJS\n"
+              + "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "
+              + "\"$f\" 2>/dev/null); "
+              + "qdbus6 org.kde.KWin \"/Scripting/Script$id\" org.kde.kwin.Script.run "
+              + ">/dev/null 2>&1; sleep 0.3; "
+              + "journalctl --user -n 200 --no-pager 2>/dev/null "
+              + "| grep -o \"AWIN$S|.*\" | sed \"s/^AWIN$S|/AWIN|/\"; "
+              + "rm -f \"$f\""]
+            winScan.running = true
+        }
+    }
+
+    function windowsOf(item) {
+        winRevision
+        if (!item) return []
+        const key = appKey(item)
+        for (const id in windows) {
+            if (id.indexOf(key) < 0) continue
+            const list = windows[id]
+            if (list.some(w => w.active)) return list
+            let top = 0
+            for (let i = 1; i < list.length; i++)
+                if (list[i].order > list[top].order) top = i
+            return list.map((w, i) => ({
+                title: w.title, uuid: w.uuid,
+                order: w.order, active: i === top
+            }))
+        }
+        return []
+    }
+
+    readonly property Process focusProc: Process {}
+
+    function focusWindow(uuid) {
+        const js = "var L = workspace.stackingOrder || workspace.windowList();\n"
+                 + "for (var i = 0; i < L.length; i++) {\n"
+                 + "  if (String(L[i].internalId) !== " + JSON.stringify(uuid)
+                 + ") continue;\n"
+                 + "  if (L[i].minimized) L[i].minimized = false;\n"
+                 + "  workspace.activeWindow = L[i];\n  break;\n}"
+        focusProc.command = ["sh", "-c",
+            "f=$(mktemp /tmp/aurora-focus-XXXXXX.js); cat > \"$f\" <<'AJS'\n"
+          + js + "\nAJS\n"
+          + "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "
+          + "\"$f\" 2>/dev/null); "
+          + "qdbus6 org.kde.KWin \"/Scripting/Script$id\" org.kde.kwin.Script.run "
+          + ">/dev/null 2>&1; sleep 0.4; rm -f \"$f\""]
+        focusProc.running = true
+        markBusy()
+    }
+
+    function newWindow(item) {
+        if (!item || !item.exec) return
+        const cmd = item.exec.replace(/%[fFuUdDnNickvm]/g, "").trim()
+        launcher.command = ["sh", "-c", "setsid -f " + cmd + " >/dev/null 2>&1"]
+        launcher.running = true
+    }
+
     function firstWindow(item) { return null }
 
     readonly property Process launcher: Process {}
