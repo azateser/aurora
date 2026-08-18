@@ -30,8 +30,35 @@ git clone <repo> aurora && cd aurora
 ./scripts/install.sh
 ```
 
-Kurulum betiği bağımlılıkları denetler, yardımcı programı derler,
-Wayland protokol iznini ve KWin pencere kuralını ayarlar.
+Kurulum betiği şunları yapar:
+
+- bağımlılıkları denetler
+- yardımcı programı derler (küçültme animasyonu için, isteğe bağlı)
+- Wayland protokol iznini ve KWin pencere kuralını ayarlar
+- **her açılışta başlaması için** otomatik başlatma girdisi oluşturur
+- **Plasma panelini gizler** (Aurora dock'u ile çakışmasın diye)
+- SF Pro yazı tipini denetler, yoksa Inter'e düşeceğini bildirir
+
+Kaldırmak ve sistemi eski haline döndürmek için:
+
+```
+./scripts/uninstall.sh
+```
+
+Plasma paneli geri gelir, otomatik başlatma kalkar, KWin kuralı silinir.
+Ayarlarınız `~/.config/aurora/` altında korunur.
+
+### SF Pro yazı tipi (isteğe bağlı)
+
+macOS'un yazı tipi Apple'ın lisansı gereği pakete dahil edilemez.
+Kendi makinenize kurmak isterseniz:
+
+```
+./scripts/install-font.sh
+```
+
+Apple'dan indirir (~207 MB) ve kullanıcı dizinine kurar. Kurulmazsa
+Aurora açık lisanslı Inter'i kullanır.
 
 **Gerekenler:** `quickshell` (Arch'ta `noctalia-qs`), `qt6-tools`,
 KDE Plasma 6 (Wayland). İsteğe bağlı: `gcc` ve `wayland-scanner`
