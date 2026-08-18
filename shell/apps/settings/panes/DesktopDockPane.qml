@@ -166,8 +166,10 @@ Flickable {
                 showSeparator: false
 
                 AuroraPopup {
-                    options: ["Altta", "Solda", "Sağda"]
-                    current: 0
+                    readonly property var keys: ["bottom", "top"]
+                    options: ["Altta", "Üstte"]
+                    current: Math.max(0, keys.indexOf(Settings.dockEdge))
+                    onPicked: i => Settings.dockEdge = keys[i]
                 }
             }
         }

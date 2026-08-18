@@ -10,7 +10,15 @@ import "../components"
 PanelWindow {
     id: dock
 
-    anchors { bottom: true; left: true; right: true }
+    readonly property string edge: Settings.dockEdge
+    readonly property bool atTop: edge === "top"
+
+    anchors {
+        top:    dock.atTop
+        bottom: !dock.atTop
+        left:   true
+        right:  true
+    }
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Top
@@ -77,7 +85,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 0 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(0) : 0
             x: live ? plate.x + dock.centerOf(dock.order(0)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -85,7 +94,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 1 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(1) : 0
             x: live ? plate.x + dock.centerOf(dock.order(1)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -93,7 +103,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 2 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(2) : 0
             x: live ? plate.x + dock.centerOf(dock.order(2)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -101,7 +112,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 3 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(3) : 0
             x: live ? plate.x + dock.centerOf(dock.order(3)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -109,7 +121,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 4 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(4) : 0
             x: live ? plate.x + dock.centerOf(dock.order(4)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -117,7 +130,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 5 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(5) : 0
             x: live ? plate.x + dock.centerOf(dock.order(5)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -125,7 +139,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 6 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(6) : 0
             x: live ? plate.x + dock.centerOf(dock.order(6)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -133,7 +148,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 7 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(7) : 0
             x: live ? plate.x + dock.centerOf(dock.order(7)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -141,7 +157,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 8 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(8) : 0
             x: live ? plate.x + dock.centerOf(dock.order(8)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -149,7 +166,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 9 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(9) : 0
             x: live ? plate.x + dock.centerOf(dock.order(9)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -157,7 +175,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 10 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(10) : 0
             x: live ? plate.x + dock.centerOf(dock.order(10)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -165,7 +184,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 11 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(11) : 0
             x: live ? plate.x + dock.centerOf(dock.order(11)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -173,7 +193,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 12 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(12) : 0
             x: live ? plate.x + dock.centerOf(dock.order(12)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -181,7 +202,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 13 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(13) : 0
             x: live ? plate.x + dock.centerOf(dock.order(13)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -189,7 +211,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 14 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(14) : 0
             x: live ? plate.x + dock.centerOf(dock.order(14)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -197,7 +220,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 15 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(15) : 0
             x: live ? plate.x + dock.centerOf(dock.order(15)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -205,7 +229,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 16 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(16) : 0
             x: live ? plate.x + dock.centerOf(dock.order(16)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -213,7 +238,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 17 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(17) : 0
             x: live ? plate.x + dock.centerOf(dock.order(17)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -221,7 +247,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 18 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(18) : 0
             x: live ? plate.x + dock.centerOf(dock.order(18)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -229,7 +256,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 19 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(19) : 0
             x: live ? plate.x + dock.centerOf(dock.order(19)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -237,7 +265,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 20 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(20) : 0
             x: live ? plate.x + dock.centerOf(dock.order(20)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -245,7 +274,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 21 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(21) : 0
             x: live ? plate.x + dock.centerOf(dock.order(21)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -253,7 +283,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 22 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(22) : 0
             x: live ? plate.x + dock.centerOf(dock.order(22)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -261,7 +292,8 @@ PanelWindow {
             readonly property bool live: dock.dragIndex < 0 && 23 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(23) : 0
             x: live ? plate.x + dock.centerOf(dock.order(23)) - sz / 2 : 0
-            y: live ? plate.y + dock.padY + dock.base - sz : 0
+            y: live ? plate.y + (dock.atTop ? dock.padY
+                                            : dock.padY + dock.base - sz) : 0
             width:  sz
             height: sz
         }
@@ -544,8 +576,9 @@ PanelWindow {
                 - dock.liftT * (dock.base + dock.gap)
         height: dock.padY * 2 + dock.base
 
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Tokens.size.dockBottomGap
+        y: dock.atTop
+             ? Tokens.size.dockBottomGap
+             : dock.height - plate.height - Tokens.size.dockBottomGap
         x: (dock.width - plate.width) / 2
 
         Item {
@@ -617,7 +650,8 @@ PanelWindow {
                 }
                 y: {
                     const target = held ? dock.dragCY - size / 2
-                                        : dock.padY + dock.base - size
+                                        : (dock.atTop ? dock.padY
+                                                      : dock.padY + dock.base - size)
                     if (!settlingMe) return target
                     return dock.settleFromY
                          + (target - dock.settleFromY) * dock.settleT

@@ -9,11 +9,28 @@ Singleton {
     property alias dockSize:      data.dockSize
     property alias dockMagnify:   data.dockMagnify
     property alias dockMagnifyOn: data.dockMagnifyOn
+    property alias dockEdge:      data.dockEdge
 
     readonly property int dockIconMax: dockMagnifyOn
         ? Math.max(dockSize + 1, dockMagnify) : dockSize
 
     readonly property bool ready: file.loaded
+
+    property bool saving: false
+
+    readonly property Timer flush: Timer {
+        interval: 220
+        onTriggered: {
+            root.saving = true
+            file.writeAdapter()
+            quiet.restart()
+        }
+    }
+
+    readonly property Timer quiet: Timer {
+        interval: 400
+        onTriggered: root.saving = false
+    }
 
     FileView {
         id: file
@@ -23,8 +40,8 @@ Singleton {
         watchChanges: true
         atomicWrites: true
 
-        onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        onFileChanged: if (!root.saving) reload()
+        onAdapterUpdated: flush.restart()
         onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter() }
 
         JsonAdapter {
@@ -32,6 +49,7 @@ Singleton {
             property int  dockSize:      50
             property int  dockMagnify:   100
             property bool dockMagnifyOn: true
+            property string dockEdge:    "bottom"
         }
     }
 }

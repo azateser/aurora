@@ -73,22 +73,22 @@ Item {
 
                         c.beginPath()
                         if (k === "close") {
-                            c.moveTo(w * 0.33, h * 0.33); c.lineTo(w * 0.67, h * 0.67)
-                            c.moveTo(w * 0.67, h * 0.33); c.lineTo(w * 0.33, h * 0.67)
-                            c.stroke()
+                            c.fillStyle = ink
+                            c.arc(w * 0.5, h * 0.5, w * 0.16, 0, Math.PI * 2)
+                            c.fill()
                         } else if (k === "min") {
-                            c.moveTo(w * 0.25, h * 0.50); c.lineTo(w * 0.75, h * 0.50)
+                            c.moveTo(w * 0.28, h * 0.50); c.lineTo(w * 0.72, h * 0.50)
                             c.stroke()
                         } else {
                             c.fillStyle = ink
-                            c.moveTo(w * 0.26, h * 0.40)
-                            c.lineTo(w * 0.26, h * 0.74)
-                            c.lineTo(w * 0.60, h * 0.74)
+                            c.moveTo(w * 0.31, h * 0.42)
+                            c.lineTo(w * 0.31, h * 0.69)
+                            c.lineTo(w * 0.58, h * 0.69)
                             c.closePath(); c.fill()
                             c.beginPath()
-                            c.moveTo(w * 0.74, h * 0.60)
-                            c.lineTo(w * 0.74, h * 0.26)
-                            c.lineTo(w * 0.40, h * 0.26)
+                            c.moveTo(w * 0.69, h * 0.58)
+                            c.lineTo(w * 0.69, h * 0.31)
+                            c.lineTo(w * 0.42, h * 0.31)
                             c.closePath(); c.fill()
                         }
                     }

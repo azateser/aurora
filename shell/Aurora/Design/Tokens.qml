@@ -96,6 +96,7 @@ QtObject {
         readonly property color popupBg:       root.dark ? "#48484a" : "#ffffff"
         readonly property color popupBorder:   root.dark ? Qt.rgba(1, 1, 1, 0.10)
                                                          : Qt.rgba(0, 0, 0, 0.10)
+        readonly property color popupSheet:    root.dark ? "#2c2c2e" : "#ffffff"
 
         readonly property color trafficIdle:       root.dark ? "#4a4a4c" : "#dddddd"
         readonly property color trafficIdleBorder: root.dark ? Qt.rgba(1, 1, 1, 0.08)
@@ -267,6 +268,9 @@ QtObject {
         readonly property int toggleInset:   2
         readonly property int popupH:       22
         readonly property int popupRadius:   6
+        readonly property int popupRowH:    24
+        readonly property int popupCheck:   26
+        readonly property int popupSheetRadius: 8
         readonly property int rowH:         38
         readonly property int rowPadX:      16
         readonly property int  windowShadowBleed:       40
