@@ -273,6 +273,27 @@ QtObject {
         running: true
         command: ["sh", "-c",
                   "ps -u \"$USER\" -o comm= --no-headers | sort -u"]
+
+        // Tarama biter bitmez uygulanır; bir sonraki turu beklemez.
+        onExited: {
+            const a = Object.keys(root.runningSet).sort().join(",")
+            const b = Object.keys(root.pendingSet).sort().join(",")
+            if (b.length > 0 && a !== b) {
+                root.runningSet = root.pendingSet
+                root.runRevision++
+
+                const l = root.launching
+                let changed = false
+                for (const id in l) {
+                    const e = root.entries[id]
+                    if (e && root.isRunning({ id: id, exec: e.exec })) {
+                        delete l[id]; changed = true
+                    }
+                }
+                if (changed) { root.launching = l; root.launchRevision++ }
+            }
+            root.pendingSet = ({})
+        }
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: line => {
@@ -288,19 +309,13 @@ QtObject {
     property var pendingSet: ({})
 
     readonly property Timer runPoll: Timer {
-        interval: 1500
+        // Açılış veya kapanış sürerken daha sık taranır; boştayken
+        // seyrek tarama CPU'yu boşa harcamaz.
+        interval: (Object.keys(launching).length > 0 || busyUntil > 0)
+                  ? 180 : 1500
         running: true
         repeat: true
-        onTriggered: {
-            const a = Object.keys(root.runningSet).sort().join(",")
-            const b = Object.keys(root.pendingSet).sort().join(",")
-            if (a !== b) {
-                root.runningSet = root.pendingSet
-                root.runRevision++
-            }
-            root.pendingSet = ({})
-            runScan.running = true
-        }
+        onTriggered: runScan.running = true
     }
 
     function isRunning(item) {
@@ -461,11 +476,13 @@ QtObject {
     function quitApp(item) {
         if (!item) return
         kwin(winLoop(appKey(item), "  w.closeWindow();"))
+        markBusy()
     }
 
     function hideApp(item) {
         if (!item) return
         kwin(winLoop(appKey(item), "  w.minimized = true;"))
+        markBusy()
     }
 
     function focusApp(item) {
@@ -533,6 +550,39 @@ QtObject {
 
     // Açıksa pencereye geç, değilse başlat. Yeni açıldıysa true döner
     // (dock zıplama animasyonunu buna göre tetikler).
+    // Başlatılmış ama henüz süreç listesinde görünmeyen uygulamalar.
+    // Açılış sürerken tekrar tıklamalar yeni kopya açmasın.
+    property var launching: ({})
+    property int launchRevision: 0
+
+    // Kapatma/gizleme sonrası kısa süre hızlı tarama yapılır
+    property int busyUntil: 0
+
+    readonly property Timer busyOff: Timer {
+        interval: 2500
+        onTriggered: root.busyUntil = 0
+    }
+
+    function markBusy() {
+        busyUntil = 1
+        busyOff.restart()
+        runScan.running = true
+    }
+
+    function isLaunching(item) {
+        launchRevision
+        return item ? launching[item.id] === true : false
+    }
+
+    function cancelLaunch(item) {
+        if (!item) return
+        const l = launching; delete l[item.id]
+        launching = l; launchRevision++
+        // Açılmakta olan süreci sonlandır
+        const bin = (item.exec || "").split(" ")[0].split("/").pop()
+        if (bin) run("pkill -f " + JSON.stringify(bin) + " 2>/dev/null; true")
+    }
+
     function activate(item) {
         if (!item || !item.exec) return false
         const wasRunning = isRunning(item)
@@ -540,10 +590,17 @@ QtObject {
         // Zaten açıksa pencereye odaklan, yeni kopya açma
         if (wasRunning) { focusApp(item); return false }
 
+        // Açılış sürüyorsa tekrar başlatma
+        if (isLaunching(item)) return false
+
         // Exec alanındaki %f, %u gibi yer tutucular temizlenir
         const cmd = item.exec.replace(/%[fFuUdDnNickvm]/g, "").trim()
         launcher.command = ["sh", "-c", cmd + " &"]
         launcher.running = true
+
+        const l = launching; l[item.id] = true
+        launching = l; launchRevision++
+
         return !wasRunning
     }
 }

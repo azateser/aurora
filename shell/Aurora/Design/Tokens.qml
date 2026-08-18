@@ -71,7 +71,7 @@ QtObject {
                                                            : Qt.rgba(0, 0, 0, 0.38)
 
         // İkona basılınca beliren koyu katman (macOS tıklama efekti)
-        readonly property color iconPress: Qt.rgba(0, 0, 0, 0.50)
+        readonly property color iconPress: Qt.rgba(0, 0, 0, 0.70)
 
         readonly property color runningDot: root.dark ? "#e8ecf5" : "#01132f"
     }

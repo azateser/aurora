@@ -145,6 +145,11 @@ PanelWindow {
             items.push({ kind: "separator" })
             items.push({ label: "Gizle", kind: "item", act: "hide" })
             items.push({ label: "Çık",   kind: "item", act: "quit" })
+        } else if (Apps.isLaunching(app)) {
+            // Açılış sürerken de kapatılabilir
+            items.push({ label: "Seçenekler", kind: "item", submenu: opts })
+            items.push({ kind: "separator" })
+            items.push({ label: "Çık", kind: "item", act: "quit" })
         } else {
             items.push({ label: "Aç", kind: "item", act: "open" })
             items.push({ label: "Son Kullanılanlar", kind: "item",
@@ -199,9 +204,14 @@ PanelWindow {
             case "autostart": Apps.toggleAutostart(app); break
             case "reveal":    Apps.showInFiles(app);     break
             case "hide":      Apps.hideApp(app);         break
-            case "quit":      Apps.quitApp(app);         break
+            case "quit":
+                if (Apps.isLaunching(app)) Apps.cancelLaunch(app)
+                Apps.quitApp(app)
+                if (dock.bounceIndex === menuIndex) dock.bounceIndex = -1
+                break
             case "showall":   Apps.showAllWindows(app);   break
             case "emptytrash": Apps.emptyTrash();          break
+
             case "open":
                 if (Apps.activate(app)) menuIndex >= 0
                                         && (dock.bounceIndex = menuIndex)
