@@ -3,6 +3,10 @@
 Linux için macOS benzeri bir masaüstü kabuğu. KWin compositor'ünün
 üzerinde çalışır, arayüzün tamamı QML ile yazılmıştır.
 
+<!-- Görseller docs/media/ altına eklendiğinde bu yorumu kaldırın.
+![Aurora dock](docs/media/dock.png)
+-->
+
 ## Amaç
 
 Linux masaüstlerinin görünümünü beğenmeyip macOS'un arayüz kalitesini
@@ -52,6 +56,24 @@ Ayarlar penceresi dock'taki ayarlar ikonuna sağ tıklayıp
 **Aurora Ayarları** ile açılır.
 
 ---
+
+<!-- Görseller docs/media/ altına eklendiğinde bu yorumu kaldırın.
+     Hangi görsellerin gerektiği: docs/media/README.md
+
+## Ekran görüntüleri
+
+| | |
+|---|---|
+| ![Büyütme dalgası](docs/media/magnify.png) | ![Bağlam menüsü](docs/media/menu.png) |
+| Büyütme dalgası | Bağlam menüsü ve pencere listesi |
+| ![Sistem Ayarları](docs/media/settings.png) | ![Dikey dock](docs/media/vertical.png) |
+| Sistem Ayarları | Sol kenarda dock |
+
+Küçültme animasyonu ve büyütme dalgası hareketli:
+
+![Genie ve büyütme](docs/media/demo.gif)
+
+-->
 
 ## Şu an çalışanlar
 
