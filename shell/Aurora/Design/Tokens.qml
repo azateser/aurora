@@ -6,6 +6,11 @@ QtObject {
 
     property bool dark: false
 
+    readonly property bool hasSF: {
+        const f = Qt.fontFamilies()
+        return f.indexOf("SF Pro Text") >= 0 && f.indexOf("SF Pro Display") >= 0
+    }
+
     readonly property QtObject color: QtObject {
         readonly property color surface:        root.dark ? "#1c1c1e" : "#f2f2f7"
         readonly property color surfaceRaised:  root.dark ? "#2c2c2e" : "#ffffff"
@@ -68,6 +73,48 @@ QtObject {
         readonly property color iconPress: Qt.rgba(0, 0, 0, 0.70)
 
         readonly property color runningDot: root.dark ? "#e8ecf5" : "#01132f"
+
+        readonly property color sliderTrack:      root.dark ? Qt.rgba(1, 1, 1, 0.16)
+                                                            : Qt.rgba(0, 0, 0, 0.13)
+        readonly property color sliderKnob:       root.dark ? "#68686c" : "#ffffff"
+        readonly property color sliderKnobBorder: root.dark ? Qt.rgba(0, 0, 0, 0.36)
+                                                            : Qt.rgba(0, 0, 0, 0.14)
+
+        readonly property color setSidebar:    root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.92)
+                                                         : Qt.rgba(0.96, 0.97, 0.99, 0.92)
+        readonly property color setBody:       root.dark ? "#1e1e1e" : "#f2f2f7"
+        readonly property color setCard:       root.dark ? "#2c2c2e" : "#ffffff"
+        readonly property color setCardBorder: "transparent"
+        readonly property color setRowHover:   root.dark ? Qt.rgba(1, 1, 1, 0.07)
+                                                         : Qt.rgba(0, 0, 0, 0.05)
+        readonly property color setRowActive:  "#0064e1"
+        readonly property color setRowActiveOff: root.dark ? "#4a4a4c" : "#dcdcdc"
+
+        readonly property color toggleOff:     root.dark ? "#48484a" : "#e4e4e6"
+        readonly property color toggleKnob:    "#ffffff"
+        readonly property color toggleKnobRim: Qt.rgba(0, 0, 0, 0.06)
+        readonly property color popupBg:       root.dark ? "#48484a" : "#ffffff"
+        readonly property color popupBorder:   root.dark ? Qt.rgba(1, 1, 1, 0.10)
+                                                         : Qt.rgba(0, 0, 0, 0.10)
+
+        readonly property color trafficIdle:       root.dark ? "#4a4a4c" : "#dddddd"
+        readonly property color trafficIdleBorder: root.dark ? Qt.rgba(1, 1, 1, 0.08)
+                                                             : "#d1d0d2"
+
+        readonly property color searchBg:     root.dark ? Qt.rgba(1, 1, 1, 0.07)
+                                                        : Qt.rgba(0, 0, 0, 0.05)
+        readonly property color searchBorder: root.dark ? Qt.rgba(1, 1, 1, 0.09)
+                                                        : Qt.rgba(0, 0, 0, 0.09)
+
+        readonly property color toolbarBg:     "transparent"
+        readonly property color navGlyph:      root.dark ? Qt.rgba(1, 1, 1, 0.55)
+                                                         : Qt.rgba(0, 0, 0, 0.45)
+        readonly property color navGlyphOff:   root.dark ? Qt.rgba(1, 1, 1, 0.20)
+                                                         : Qt.rgba(0, 0, 0, 0.18)
+        readonly property color navPill:       root.dark ? Qt.rgba(1, 1, 1, 0.10)
+                                                         : Qt.rgba(1, 1, 1, 0.92)
+        readonly property color navPillBorder: root.dark ? Qt.rgba(1, 1, 1, 0.08)
+                                                         : Qt.rgba(0, 0, 0, 0.06)
     }
 
     readonly property QtObject space: QtObject {
@@ -88,18 +135,30 @@ QtObject {
     }
 
     readonly property QtObject font: QtObject {
-        readonly property string family:  "Inter"
+        readonly property string family:  root.hasSF ? "SF Pro Text" : "Inter"
+        readonly property string display_: root.hasSF ? "SF Pro Display" : "Inter Display"
         readonly property string mono:    "JetBrainsMono Nerd Font"
+
+        readonly property string text_:  root.font.family
+        function pick(px) { return px >= 20 ? root.font.display_ : root.font.family }
+        function tracking(px) {
+            if (px <= 11) return 0.06
+            if (px <= 13) return 0.00
+            if (px <= 17) return -0.10
+            if (px <= 22) return -0.26
+            return -0.40
+        }
 
         readonly property int caption: 11
         readonly property int body:    13
-        readonly property int title:   15
+        readonly property int title:   17
         readonly property int heading: 20
         readonly property int display: 28
 
         readonly property int weightRegular:  400
         readonly property int weightMedium:   500
         readonly property int weightSemibold: 600
+        readonly property int weightBold:     700
     }
 
     readonly property QtObject motion: QtObject {
@@ -108,6 +167,10 @@ QtObject {
         readonly property var bouncy:   ({ duration: 500, damping: 0.62, mass: 1.0 })
         readonly property var gentle:   ({ duration: 600, damping: 0.90, mass: 1.4 })
 
+        readonly property int hover:  90
+        readonly property int fade:  120
+        readonly property int state: 150
+        readonly property int slide: 180
     }
 
     readonly property QtObject shadow: QtObject {
@@ -127,12 +190,12 @@ QtObject {
         readonly property real dockIconInset:   0.72
         readonly property real dockMacIconScale: 1.22
         readonly property real dockPlateRadius: 0.5091
-        readonly property int  dockPadding:    14
-        readonly property int  dockPadY:      15
-        readonly property int  dockGap:        16
-        readonly property int  dockSplitGap:   18
-        readonly property int  dockReach:      215
-        readonly property real dockCurve:      1.15
+        readonly property real dockPadYK:      2.1213
+        readonly property real dockGapK:      2.2627
+        readonly property real dockPadK:      2.1213
+        readonly property real dockSplitGapK: 2.5456
+        readonly property real dockReachIcons:    3.6000
+        readonly property real dockCurve:         0.92
         readonly property int  dockDot:        4
         readonly property int  dockDotGap:     6
         readonly property int  dockTileShadowSpread: 2
@@ -165,10 +228,51 @@ QtObject {
         readonly property int  dockEnterLead:  18
         readonly property int  dockLiftHyst:   14
         readonly property real dockSwapTol:    0.25
-        readonly property int  dockDragReach:  280
-        readonly property real dockDragCurve:  0.9
         readonly property int  dockLiftRoom:   160
         readonly property int  dockDragThreshold: 6
         readonly property int  dockDragEject:  56
+
+        readonly property int setWindowW:     720
+        readonly property int setWindowH:     520
+        readonly property int setSidebarW:    224
+        readonly property int setRowH:        32
+        readonly property int setRowRadius:    7
+        readonly property int setLabelWidth:  148
+        readonly property int setCardRadius:   10
+        readonly property int navPillH:        34
+        readonly property int navPillW:        70
+        readonly property int setIconBox:      20
+
+        readonly property int trafficDot:     12
+        readonly property int trafficGap:      8
+        readonly property int trafficHoverPad: 10
+        readonly property int trafficInset:   20
+        readonly property int titleBarHeight: 52
+        readonly property int searchHeight:   28
+        readonly property int  windowRadius:            12
+
+        readonly property int  sliderH:         22
+        readonly property int  sliderTrackH:     4
+        readonly property int  sliderKnob:      18
+        readonly property int  checkBox:        14
+        readonly property real checkRadius:    3.5
+        readonly property int  checkH:          20
+        readonly property int  searchGlass:     12
+        readonly property int  navArrowBox:     18
+        readonly property real hairline:       0.5
+        readonly property int  setWindowMinH:  420
+
+        readonly property int toggleW:      38
+        readonly property int toggleH:      22
+        readonly property int toggleInset:   2
+        readonly property int popupH:       22
+        readonly property int popupRadius:   6
+        readonly property int rowH:         38
+        readonly property int rowPadX:      16
+        readonly property int  windowShadowBleed:       40
+        readonly property int  windowShadowYOn:         18
+        readonly property int  windowShadowYOff:         6
+        readonly property real windowShadowOpacityOn:  0.28
+        readonly property real windowShadowOpacityOff: 0.12
     }
 }

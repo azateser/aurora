@@ -181,8 +181,9 @@ Item {
                         text: "✓"
                         color: ma.containsMouse ? "white" : Tokens.color.text
                         font {
-                            family: Tokens.font.family
+                            family:    Tokens.font.pick(Tokens.font.body)
                             pixelSize: Tokens.font.body
+                            letterSpacing: Tokens.font.tracking(Tokens.font.body)
                         }
                     }
 
@@ -197,8 +198,9 @@ Item {
                              : ma.containsMouse ? "white"
                              : Tokens.color.text
                         font {
-                            family: Tokens.font.family
+                            family:    Tokens.font.pick(Tokens.font.body)
                             pixelSize: Tokens.font.body
+                            letterSpacing: Tokens.font.tracking(Tokens.font.body)
                         }
                     }
 
@@ -211,8 +213,9 @@ Item {
                         color: ma.containsMouse ? "white"
                                                 : Tokens.color.textSecondary
                         font {
-                            family: Tokens.font.family
+                            family:    Tokens.font.pick(Tokens.font.title)
                             pixelSize: Tokens.font.title
+                            letterSpacing: Tokens.font.tracking(Tokens.font.title)
                         }
                     }
 

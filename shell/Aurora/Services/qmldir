@@ -1,3 +1,5 @@
 module Aurora.Services
 
 singleton Apps 1.0 Apps.qml
+singleton Settings 1.0 Settings.qml
+singleton AuroraApps 1.0 AuroraApps.qml

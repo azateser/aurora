@@ -20,7 +20,7 @@ QtObject {
         ["org.kde.elisa", "spotify", "rhythmbox"],
         ["org.kde.kcalc", "org.gnome.Calculator"],
         ["cachyos-pi", "org.kde.discover", "gnome-software", "pamac-manager"],
-        ["systemsettings", "org.gnome.Settings"]
+        ["aurora-settings", "systemsettings", "org.gnome.Settings"]
     ]
 
     property var entries: ({})
@@ -526,7 +526,11 @@ QtObject {
     }
 
     function activate(item) {
-        if (!item || !item.exec) return false
+        if (!item) return false
+
+        if (AuroraApps.isAurora(item.id) && AuroraApps.open(item.id)) return false
+
+        if (!item.exec) return false
         const wasRunning = isRunning(item)
 
         if (wasRunning) { focusApp(item); return false }

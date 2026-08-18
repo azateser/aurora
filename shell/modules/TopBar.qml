@@ -37,8 +37,9 @@ PanelWindow {
                 text: "Aurora"
                 color: Tokens.color.text
                 font {
-                    family:    Tokens.font.family
+                    family:    Tokens.font.pick(Tokens.font.body)
                     pixelSize: Tokens.font.body
+                    letterSpacing: Tokens.font.tracking(Tokens.font.body)
                     weight:    Tokens.font.weightSemibold
                 }
             }
@@ -49,8 +50,9 @@ PanelWindow {
                 id: clock
                 color: Tokens.color.text
                 font {
-                    family:    Tokens.font.family
+                    family:    Tokens.font.pick(Tokens.font.body)
                     pixelSize: Tokens.font.body
+                    letterSpacing: Tokens.font.tracking(Tokens.font.body)
                     weight:    Tokens.font.weightMedium
                 }
 

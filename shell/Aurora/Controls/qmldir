@@ -1,0 +1,11 @@
+module Aurora.Controls
+
+AuroraSlider 1.0 AuroraSlider.qml
+AuroraCheck 1.0 AuroraCheck.qml
+SettingRow 1.0 SettingRow.qml
+SettingGroup 1.0 SettingGroup.qml
+TrafficLights 1.0 TrafficLights.qml
+SearchField 1.0 SearchField.qml
+AuroraToggle 1.0 AuroraToggle.qml
+AuroraPopup 1.0 AuroraPopup.qml
+ListRow 1.0 ListRow.qml
