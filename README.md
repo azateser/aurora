@@ -24,6 +24,7 @@
 - [Screenshots](#-screenshots)
 - [Installation](#-installation)
 - [Running](#-running)
+- [Starting on every login](#starting-on-every-login)
 
 **Going further**
 - [Roadmap](#-roadmap)
@@ -100,6 +101,9 @@ git clone https://github.com/azateser/aurora-dock.git && cd aurora-dock
 ./scripts/install.sh
 ```
 
+That's the whole setup. **Aurora starts by itself on every login from
+then on** — see [Starting on every login](#starting-on-every-login).
+
 The install script does the following:
 
 - checks dependencies
@@ -136,21 +140,46 @@ KDE Plasma 6 (Wayland). Optional: `gcc` and `wayland-scanner`
 
 ## ▶️ Running
 
-Just the dock on top of your current desktop:
+**You only need to do this once.** The installer already set up autostart,
+so after a reboot Aurora comes up on its own — nothing to launch, nothing
+to configure.
 
-```
+To start it right now without rebooting:
+
+```bash
 ./scripts/dock.sh
-```
-
-The full shell (wallpaper + top bar + dock) in an isolated KWin session,
-with hot reload:
-
-```
-./scripts/dev.sh
 ```
 
 The settings window opens by right-clicking the settings icon in the dock
 and choosing **Aurora Settings**.
+
+### Starting on every login
+
+`./scripts/install.sh` writes `~/.config/autostart/aurora-dock.desktop`,
+which KDE runs after the desktop has loaded (`X-KDE-autostart-phase=2`).
+The helper that positions the minimize animation starts alongside the dock.
+
+To check that it is in place:
+
+```bash
+cat ~/.config/autostart/aurora-dock.desktop
+```
+
+To turn autostart off but keep Aurora installed, delete that file. To
+remove everything, run `./scripts/uninstall.sh`.
+
+> **Note:** the autostart entry points at the folder you installed from.
+> If you move or rename that folder, re-run `./scripts/install.sh` so the
+> path is updated.
+
+### Development
+
+The full shell (wallpaper + top bar + dock) in an isolated KWin session,
+with hot reload — this does not touch your running desktop:
+
+```bash
+./scripts/dev.sh
+```
 
 ---
 
