@@ -2,9 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import Aurora.Design
 
-// Tek seviyeli menü paneli. ContextMenu bunu iki kez kullanır
-// (ana menü + alt menü); QML özyinelemeli bileşene izin vermediği
-// için panel ayrı dosyada tutulur.
 Item {
     id: root
 
@@ -13,10 +10,8 @@ Item {
     property real anchorBottom: 0
     property bool open: false
 
-    // Alt menülerde ok gösterilmez
     property bool showArrow: true
 
-    // Okun panel içindeki yatay konumu (-1 = ortala)
     property real arrowAt: -1
     readonly property real arrowH: showArrow ? Tokens.size.menuArrow : 0
 
@@ -40,8 +35,6 @@ Item {
 
     transform: [
         Scale {
-            // Ölçek merkezi okun ucu: menü oradan büyüyüp küçülür,
-            // ok animasyon boyunca ikonun üstünde sabit kalır.
             origin.x: root.gac
             origin.y: root.height
             xScale: root.sc
@@ -59,25 +52,18 @@ Item {
     width:  panelW
     height: panelH + arrowH
 
-    // anchorX menünün sol kenarı
     x: anchorX
     y: anchorBottom - height
 
-    // Geometri kök seviyede tutulur; ShapePath alt öğeleri parent
-    // zincirinden okuyamıyor.
     readonly property real gw:  panelW
     readonly property real gh:  panelH
     readonly property real gr:  Tokens.radius.lg
     readonly property real gah: arrowH
     readonly property real gaw: gah * 2.2
     readonly property real gar: Tokens.size.menuArrowRadius
-    // Ok her zaman panelin ortasında; panel de hedefin üstünde
-    // ortalandığı için ok doğrudan ikonu gösterir (tooltip ile aynı).
-    // Ok panelin sol kenarından sabit mesafede durur (macOS düzeni).
     readonly property real gac: Tokens.size.menuArrowX
     readonly property real gax: gac - gaw / 2
 
-    // Panel ve ok tek yol olarak çizilir; ok köşeleri yuvarlatılır.
     Shape {
         anchors.fill: parent
         antialiasing: true
@@ -103,7 +89,6 @@ Item {
                 radiusX: root.gr; radiusY: root.gr
             }
 
-            // Ok: düz kenarlar, yalnızca uçta küçük yuvarlatma
             PathLine { x: root.gax + root.gaw; y: root.gh }
             PathLine {
                 x: root.gac + root.gar * 0.8
@@ -180,9 +165,6 @@ Item {
                         color: Tokens.color.menuSeparator
                     }
 
-                    // Vurgu, panel kenarından menuHiliteInset kadar
-                    // içeride durur; köşe yarıçapı da panelin dış
-                    // yarıçapından o kadar küçüktür (eşmerkezli köşe).
                     Rectangle {
                         anchors.fill: parent
                         anchors.leftMargin: Tokens.size.menuHiliteInset

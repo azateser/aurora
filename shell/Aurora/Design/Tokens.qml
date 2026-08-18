@@ -16,7 +16,6 @@ QtObject {
         readonly property color glassBorder: root.dark ? Qt.rgba(1, 1, 1, 0.10)
                                                        : Qt.rgba(1, 1, 1, 0.28)
 
-        // Yönlü kenar ışığı: üstte parlak, altta gölge
         readonly property color glassEdgeTop:    root.dark ? Qt.rgba(1, 1, 1, 0.22)
                                                            : Qt.rgba(1, 1, 1, 0.85)
         readonly property color glassEdgeMid:    root.dark ? Qt.rgba(1, 1, 1, 0.07)
@@ -42,13 +41,11 @@ QtObject {
         readonly property color separator: Qt.rgba(root.color.text.r, root.color.text.g,
                                                    root.color.text.b, 0.12)
 
-        // Tooltip
         readonly property color tipBg:     root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.96)
                                                      : Qt.rgba(1, 1, 1, 0.96)
         readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.12)
                                                      : Qt.rgba(0, 0, 0, 0.10)
 
-        // Bağlam menüsü
         readonly property color menuBg:        root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.72)
                                                          : Qt.rgba(1, 1, 1, 0.80)
         readonly property color menuBorder:    root.dark ? Qt.rgba(1, 1, 1, 0.12)
@@ -56,7 +53,6 @@ QtObject {
         readonly property color menuSeparator: root.dark ? Qt.rgba(1, 1, 1, 0.10)
                                                          : Qt.rgba(0, 0, 0, 0.10)
 
-        // Dock ikon kabı
         readonly property color tileTop:    root.dark ? "#3a3a3c" : "#ffffff"
         readonly property color tileBottom: root.dark ? "#2c2c2e" : "#ececec"
         readonly property color tileSheen:  root.dark ? Qt.rgba(1, 1, 1, 0.10)
@@ -66,11 +62,9 @@ QtObject {
         readonly property color tileShadow: root.dark ? Qt.rgba(0, 0, 0, 0.22)
                                                       : Qt.rgba(0, 0, 0, 0.08)
 
-        // Dock ayırıcısı — ikonlardan uzun ve belirgin
         readonly property color separatorStrong: root.dark ? Qt.rgba(1, 1, 1, 0.30)
                                                            : Qt.rgba(0, 0, 0, 0.38)
 
-        // İkona basılınca beliren koyu katman (macOS tıklama efekti)
         readonly property color iconPress: Qt.rgba(0, 0, 0, 0.70)
 
         readonly property color runningDot: root.dark ? "#e8ecf5" : "#01132f"
@@ -133,8 +127,8 @@ QtObject {
         readonly property real dockIconInset:   0.72
         readonly property real dockMacIconScale: 1.22
         readonly property real dockPlateRadius: 0.5091
-        readonly property int  dockPadding:    14   // yatay (sol/sağ)
-        readonly property int  dockPadY:      15   // dikey (üst/alt), eşit
+        readonly property int  dockPadding:    14
+        readonly property int  dockPadY:      15
         readonly property int  dockGap:        16
         readonly property int  dockSplitGap:   18
         readonly property int  dockReach:      215
@@ -147,9 +141,8 @@ QtObject {
         readonly property int  dockTipRise:   10
         readonly property int  dockTipGrace:  80
         readonly property real dockTipShrink: 0.70
-        readonly property int  dockDotBand:    15   // = dockPadY
+        readonly property int  dockDotBand:    15
 
-        // Bağlam menüsü
         readonly property int  menuMinWidth:  190
         readonly property int  menuRowHeight:  26
         readonly property int  menuPadX:       12

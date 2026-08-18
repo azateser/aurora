@@ -15,34 +15,24 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    // Pencereler dock'un üstüne binmez; ekran alanı dock kadar
-    // kısalır (macOS davranışı). Plate yüksekliği + alt boşluk.
     exclusiveZone: Tokens.size.dockPadY * 2 + base
                  + Tokens.size.dockBottomGap
 
-    // KWin arkaplanı yalnızca bu bölgede bulanıklaştırır: plate'in
-    // yuvarlatılmış dikdörtgeni. Pencerenin geri kalanı şeffaf kalır.
-    // Region yalnızca Rect/Ellipse destekler; yuvarlatılmış köşe için
-    // iki dikdörtgen ve dört köşe elipsi birleştirilir. Düz Rect
-    // kullanılırsa alt köşelerde kare blur taşması görünür.
     readonly property real plateR: base * Tokens.size.dockPlateRadius
 
     BackgroundEffect.blurRegion: Region {
-        // Yatay gövde
         Region {
             x: plate.x
             y: plate.y + dock.plateR
             width: plate.width
             height: plate.height - dock.plateR * 2
         }
-        // Dikey gövde
         Region {
             x: plate.x + dock.plateR
             y: plate.y
             width: plate.width - dock.plateR * 2
             height: plate.height
         }
-        // Köşeler
         Region {
             shape: RegionShape.Ellipse
             x: plate.x; y: plate.y
@@ -65,7 +55,6 @@ PanelWindow {
             width: dock.plateR * 2; height: dock.plateR * 2
         }
 
-        // Açık bağlam menüsü de bulanık zemin alır
         Region {
             x: menu.open ? menu.panelX : 0
             y: menu.open ? menu.panelY : 0
@@ -83,8 +72,6 @@ PanelWindow {
     readonly property int  base: Tokens.size.dockIcon
     readonly property int  gap:  Tokens.size.dockGap
     readonly property int  pad:  Tokens.size.dockPadding
-    // Ayırıcı yalnızca sabitlenmiş ve sabitlenmemiş bölüm birlikte
-    // varsa çizilir; yoksa ek boşluk da bırakılmaz.
     readonly property bool hasSplit: splitAt > 0 && splitAt < apps.length
     readonly property int  splitGap: hasSplit ? Tokens.size.dockSplitGap : 0
     readonly property real maxScale: Tokens.size.dockIconMax / Tokens.size.dockIcon
@@ -101,10 +88,8 @@ PanelWindow {
     property real cursor: 0
     property bool active: false
 
-    // Fare hangi ikonun üstünde — tooltip için
     property int hoverIndex: -1
 
-    // ── Bağlam menüsü ────────────────────────────────────────────
     property int menuIndex: -1
 
     function openMenu(i) {
@@ -122,7 +107,6 @@ PanelWindow {
               act: "reveal" }
         ]
 
-        // Çöp kutusunun kendine özgü menüsü var
         if (app.cls === "aurora.trash") {
             menu.model = [
                 { label: "Aç", kind: "item", act: "open" },
@@ -133,8 +117,6 @@ PanelWindow {
             return
         }
 
-        // macOS düzeni: çalışıyorsa pencere eylemleri üstte, kapalıysa
-        // yalnızca Aç / Son Kullanılanlar / Seçenekler.
         const items = []
 
         if (running) {
@@ -146,7 +128,6 @@ PanelWindow {
             items.push({ label: "Gizle", kind: "item", act: "hide" })
             items.push({ label: "Çık",   kind: "item", act: "quit" })
         } else if (Apps.isLaunching(app)) {
-            // Açılış sürerken de kapatılabilir
             items.push({ label: "Seçenekler", kind: "item", submenu: opts })
             items.push({ kind: "separator" })
             items.push({ label: "Çık", kind: "item", act: "quit" })
@@ -163,29 +144,18 @@ PanelWindow {
     }
 
     function showMenuAt(i) {
-        // Dalga yalnızca menü ilk açılırken donar; menü açıkken başka
-        // ikona geçilse de ilk ikon büyük kalır (macOS davranışı).
-
         if (!menu.open) {
             cursor = homeCenter(i)
             active = true
         }
         hoverIndex = -1
 
-        // Menü ikonun soluna hizalanır; ok ikonun merkezini gösterir.
         const originX = (dock.width - dock.plateWidth) / 2
         const iconCenter = originX + homeCenter(i)
 
-        // Ok menünün solunda sabit konumdadır; menü, o okun ikon
-        // merkezine denk geleceği yere yerleştirilir. İkonun büyümüş
-        // hâlindeki gerçek konumu esas alınır.
         const realCenter = plate.x + centerOf(order(i))
 
-        // Ok panelde sabit konumda; menü, okun ikon merkezine denk
-        // geleceği yere yerleştirilir.
         menu.anchorX = realCenter - Tokens.size.menuArrowX
-        // İkonun gerçek üst kenarını izler: küçük ikonlarda menü
-        // aşağı iner, büyümüş ikonda yukarı çıkar.
         const iconTop = plate.y + dock.pad + dock.base - dock.sizeOf(i)
         menu.anchorBottom = iconTop - Tokens.size.menuGap
         menu.open = true
@@ -197,7 +167,6 @@ PanelWindow {
 
         switch (entry.act) {
             case "pin":
-                // Geçici (çalışan) uygulamayı kalıcı yap, kalıcıyı kaldır
                 if (app.temporary) Apps.addToDock(app.id)
                 else Apps.togglePinned(app)
                 break
@@ -241,8 +210,6 @@ PanelWindow {
         const centers = new Array(n)
         let run = 0
 
-        // Yuva -> kaynak ikon eşlemesi. order() her ikonu tek bir yuvaya
-        // gönderir; yine de çakışmaya karşı boş yuvalar sırayla doldurulur.
         const src = new Array(n)
         for (let i = 0; i < n; i++) {
             sizes[i] = base * scaleAt(i)
@@ -256,7 +223,6 @@ PanelWindow {
             src[free] = i
         }
 
-        // Yuvaları soldan sağa, oradaki ikonun gerçek boyutuyla yerleştir
         for (let s = 0; s < n; s++) {
             const i = src[s]
             const gone = (dragIndex >= 0 && i === dragIndex)
@@ -278,19 +244,12 @@ PanelWindow {
     function centerOf(i) { return layout.centers[i] }
     function sizeOf(i)   { return layout.sizes[i] }
 
-    // Görünen boyut. Dock dışına çıkarılmış ikonun bıraktığı sınıra
-    // eşit uzaklıktaki komşular aynı boyda olur; liftT ile hover
-    // dalgasından bu düzene yumuşak geçilir. Yerleşimi etkilemez.
     function drawSize(i) {
         const h = base * scaleAt(i)
         if (dragIndex < 0 || liftT <= 0.001 || i === dragIndex) return h
 
-        // Sürüklenen çıkarıldığında kalan listedeki sıra numarası
         const p = (i < dragIndex) ? i : i - 1
 
-        // Dalga merkezi sürüklenen ikonun gerçek konumu — hover'daki
-        // gibi sürekli. Komşu merkezine uzaklıktan yarım adım düşülür ki
-        // sürüklenen iki ikonun ortasındayken ikisi de eşit kalsın.
         const step = base + gap
         const c = pad + p * step + base / 2
         const d = Math.max(0, Math.abs(dragHome - c) - step / 2)
@@ -302,27 +261,22 @@ PanelWindow {
         return h + (w - h) * liftT
     }
 
-    // ── Sürükleme durumu ─────────────────────────────────────────
-    property int  dragIndex: -1     // sürüklenen ikonun ham indeksi
-    property int  dropIndex: -1     // gideceği yuva
-    property real dragScreenX: 0    // ikon merkezi (pencere koordinatı)
-    property real dragCY: 0         // ikon merkezi (plate, dikey)
-    property real dragHome: 0       // ikon merkezi (sabit referans)
-    property real grabDX: 0         // kavrama ofseti
+    property int  dragIndex: -1
+    property int  dropIndex: -1
+    property real dragScreenX: 0
+    property real dragCY: 0
+    property real dragHome: 0
+    property real grabDX: 0
     property real grabDY: 0
-    property real heldSize: base    // tutulduğu andaki boyut
-    property bool lifted: false     // dock dışına çıkarıldı mı
+    property real heldSize: base
+    property bool lifted: false
 
-    // ── Bırakma (settle) ─────────────────────────────────────────
     property int  bounceIndex: -1
 
-    // Basılı tutulan ikon (tıklama efekti)
     property int  pressedIndex: -1
 
-    // Üzerine dosya sürüklenen ikon (çöp kutusu vurgusu)
     property int  dropTarget: -1
 
-    // Uygulama hiç açılmazsa sonsuza kadar zıplamasın
     Timer {
         id: bounceTimeout
         interval: Tokens.size.dockBounceTimeout
@@ -379,13 +333,8 @@ PanelWindow {
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.size.dockBottomGap
-        // Dock ekranda sabit durur. Büyüme dalgası ikonları kendi
-        // içinde kaydırır; plate'in kendisi fareyle yer değiştirmez.
         x: (dock.width - plate.width) / 2
 
-        // Cam zemin. Kenar ışığı yönlü: üstte parlak, altta sönük —
-        // ışık yukarıdan geliyormuş gibi. Tek renk kenarlık düz ve
-        // yapay duruyordu.
         Item {
             anchors.fill: parent
 
@@ -395,8 +344,6 @@ PanelWindow {
                 color: Tokens.color.glass
             }
 
-            // Tek ince kenar. Kademeli/kırpılmış kenarlıklar üst üste
-            // binip düz beyaz bir çizgi oluşturuyordu.
             Rectangle {
                 anchors.fill: parent
                 radius: dock.base * Tokens.size.dockPlateRadius
@@ -408,7 +355,6 @@ PanelWindow {
 
         Rectangle {
             width: 1
-            // İkonlardan uzun: plate'in alt bandına kadar iner
             height: dock.base + Tokens.size.dockDotBand * 0.6
             visible: dock.splitAt > 0 && dock.splitAt < dock.apps.length
             x: {
@@ -432,7 +378,6 @@ PanelWindow {
 
                 readonly property bool held: dock.dragIndex === index
 
-                // Fare basılıyken koyu katman gösterilir
                 readonly property bool pressed: dock.pressedIndex === index
                 readonly property bool settlingMe:
                     dock.settling && dock.lastDragged === index
@@ -470,11 +415,8 @@ PanelWindow {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
-                // Uygulama açılırken zıplama (macOS'taki gibi)
                 property real bounce: 0
 
-                // Uygulama yeni açıldığında dock bounceIndex'i bu ikona
-                // ayarlar; animasyon bitince sıfırlanır.
                 Connections {
                     target: dock
                     function onBounceIndexChanged() {
@@ -484,9 +426,6 @@ PanelWindow {
 
                 SequentialAnimation {
                     id: bounceAnim
-                    // Tek tur zıplama. Tur bitiminde uygulama hâlâ
-                    // açılmadıysa yeniden başlar; açıldıysa animasyon
-                    // ortada kesilmeden biter.
                     NumberAnimation {
                         target: slot; property: "bounce"; to: 1
                         duration: 260; easing.type: Easing.OutQuad
@@ -505,8 +444,6 @@ PanelWindow {
                     }
                 }
 
-                // macOS formatındaki ikonlar kendi squircle şekilleriyle
-                // gelir; sistem temasından gelenler ortak kaba oturur.
                 Item {
                     id: tile
                     anchors.fill: parent
@@ -516,16 +453,12 @@ PanelWindow {
                     readonly property bool bare:
                         slot.modelData.macIcon === true
 
-                    // Dosya sürüklenirken hedef ikon büyür
                     scale: dock.dropTarget === slot.index ? 1.12 : 1.0
                     Behavior on scale {
                         NumberAnimation { duration: 120
                                           easing.type: Easing.OutCubic }
                     }
 
-                    // Kap: macOS'un boş uygulama karesi. Yalnızca
-                    // tema ikonlarında görünür; macOS ikonları kendi
-                    // şekilleriyle gelir.
                     Image {
                         anchors.fill: parent
                         visible: !tile.bare
@@ -540,8 +473,6 @@ PanelWindow {
 
                     Image {
                         id: iconImg
-                        // macOS ikonlarında şeffaf kenar payı var;
-                        // görsel boyutu kutuyla eşitlemek için taşırılır.
                         anchors.centerIn: parent
                         width:  parent.width  * (tile.bare
                                 ? Tokens.size.dockMacIconScale
@@ -558,7 +489,6 @@ PanelWindow {
                         asynchronous: true
                     }
 
-                    // Çöp kutusuna dosya bırakma
                     DropArea {
                         anchors.fill: parent
                         enabled: slot.modelData.cls === "aurora.trash"
@@ -579,7 +509,6 @@ PanelWindow {
                         }
                     }
 
-                    // Tıklama efekti: kısa süreli koyu katman
                     Rectangle {
                         anchors.fill: parent
                         radius: width * Tokens.size.dockIconRadius
@@ -603,8 +532,6 @@ PanelWindow {
                     }
                 }
 
-                // Çalışan uygulama göstergesi. İkonun çocuğu olduğu için
-                // konumu her animasyonda ikonla birebir aynı kalır.
                 Rectangle {
                     visible: Apps.isRunning(slot.modelData) && !slot.held
                     width:  Tokens.size.dockDot
@@ -612,7 +539,6 @@ PanelWindow {
                     radius: width / 2
                     color: Tokens.color.runningDot
 
-                    // İkonun alt kenarından sabit mesafe
                     x: (slot.width - width) / 2
                     y: slot.height + Tokens.size.dockDotGap
                 }
@@ -626,7 +552,6 @@ PanelWindow {
         z: 100
         onTriggered: entry => dock.runMenuAction(entry)
 
-        // Menü kapanınca donma kalkar; fare dock dışındaysa dalga söner
         onOpenChanged: if (!open) {
             dock.menuIndex = -1
             dock.active = false
@@ -634,7 +559,6 @@ PanelWindow {
         }
     }
 
-    // ── Tooltip ──────────────────────────────────────────────────
     Item {
         id: tip
 
@@ -642,9 +566,6 @@ PanelWindow {
             dock.hoverIndex >= 0 && dock.dragIndex < 0
             && dock.hoverIndex < dock.apps.length
 
-        // Metin hoverIndex değiştikçe anında güncellenir; yalnızca
-        // dock'tan çıkarken (show false) son değeri korur, böylece
-        // fade out sırasında yazı silinmiş görünmez.
         property string label: ""
 
         Connections {
@@ -659,18 +580,10 @@ PanelWindow {
         visible: opacity > 0.01
         opacity: show ? 1 : 0
 
-        // Konum animasyonu yok: tooltip hedef ikonun üstünde doğrudan
-        // belirir. Giriş/çıkış yalnızca dikey kayma + solma.
-        // Solma yavaş; küçülme ve kayma daha erken biter, böylece
-        // tooltip yok olmadan önce ufaldığı görülür.
         Behavior on opacity {
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
-        // Kaybolurken ikona doğru küçülerek iner, belirirken aynı
-        // yoldan büyüyerek çıkar.
-        // scale ve transform birlikte kullanılınca scale göz ardı
-        // ediliyordu; ikisi de tek transform listesinde tanımlanır.
         property real t: show ? 1 : 0
         Behavior on t {
             NumberAnimation { duration: 105; easing.type: Easing.OutCubic }
@@ -695,19 +608,9 @@ PanelWindow {
         width:  text.implicitWidth + Tokens.space.md * 2
         height: text.implicitHeight + Tokens.space.sm * 2 + arrowH
 
-        // Son geçerli konum saklanır; hoverIndex -1 olunca tooltip
-        // sıfıra atlayıp sağa kaymasın diye x bağlaması yerine
-        // doğrudan atama kullanılır.
-
-        // İkonun gerçek merkezini izler — nokta gibi, ikon nereye
-        // giderse tooltip de oraya.
         readonly property Item icon:
             dock.hoverIndex >= 0 ? icons.itemAt(dock.hoverIndex) : null
 
-        // icon henüz hazır değilse dinlenme konumu kullanılır; 0'a
-        // düşerse tooltip sol kenardan kayarak gelir.
-        // Son geçerli merkez saklanır: hoverIndex -1 olduğunda tooltip
-        // ortaya kaymaz, bulunduğu yerde solar.
         property real center: 0
 
         function syncCenter() {
@@ -743,8 +646,6 @@ PanelWindow {
             function onXChanged() { tip.place() }
         }
         onWidthChanged: place()
-        // İkonun üst kenarını izler: ikon büyüyünce tooltip yukarı,
-        // küçülünce aşağı iner. Zıplama da bu değere dahildir.
         property real anchorY: 0
 
         function syncY() {
@@ -757,8 +658,6 @@ PanelWindow {
 
         readonly property real arrowH: Tokens.size.dockTipArrow
 
-        // Baloncuk ve ok tek bir yol olarak çizilir; ayrı parçalar
-        // birleştirildiğinde aradaki kenarlık dikişi görünüyordu.
         Shape {
             id: bubble
             anchors.fill: parent
@@ -791,7 +690,6 @@ PanelWindow {
                     radiusX: bubble.r; radiusY: bubble.r
                 }
 
-                // Ok: sağdan gelip aşağı iner, tepeye çıkar
                 PathLine { x: bubble.ax + bubble.aw; y: bubble.h }
                 PathLine { x: bubble.ax + bubble.aw / 2
                            y: bubble.h + bubble.ah }
@@ -870,7 +768,6 @@ PanelWindow {
             const lx = e.x - originX
             const ly = e.y - plate.y
 
-            // Sürükleme yalnızca düğme basılıyken başlayabilir
             if (pressed && candidate >= 0 && dock.dragIndex < 0
                 && Math.hypot(e.x - pressX, e.y - pressY)
                    > Tokens.size.dockDragThreshold) {
@@ -891,11 +788,6 @@ PanelWindow {
                 dock.cursor = lx
                 dock.active = true
 
-                // Hedef yuva, sürüklenen ikonun merkezi kaç komşunun
-                // merkezini geçtiğinden bulunur. Eşikler dinlenme
-                // düzeninden alınır; order()'a bağlanırsa dropIndex
-                // kendi kendini besler ve hızlı harekette ikonlar
-                // aynı yuvaya düşer.
                 dock.dragHome = e.x - dock.grabDX - originX
 
                 const step = dock.base + dock.gap
@@ -909,8 +801,6 @@ PanelWindow {
                 return
             }
 
-            // Menü açıkken dock donar: dalga, tooltip ve hover
-            // durumu değişmez.
             if (menu.open) return
 
             const top = dock.active
@@ -922,8 +812,6 @@ PanelWindow {
 
             dock.cursor = lx
             dock.active = inside
-            // İkonlar arası boşlukta hoverIndex -1 olur; tooltip hemen
-            // kapanmasın diye kısa bir gecikmeyle sıfırlanır.
             const hit = inside ? slotAt(e.x - plate.x, ly) : -1
             if (hit >= 0) {
                 hoverClear.stop()
@@ -936,7 +824,6 @@ PanelWindow {
         onReleased: (e) => {
             dock.pressedIndex = -1
 
-            // Sürükleme başlamadıysa bu bir tıklamadır
             if (dock.dragIndex < 0) {
                 const hit = candidate
                 candidate = -1
@@ -975,7 +862,6 @@ PanelWindow {
 
                 dock.apps = next
 
-                // Yeni sırayı kalıcı olarak kaydet
                 Apps.saveOrder(next.map(a => a.id))
             }
 
@@ -995,7 +881,6 @@ PanelWindow {
         }
 
         onExited: {
-            // Menü açıkken dock donuk kalır
             if (menu.open) return
             if (dock.dragIndex < 0) dock.active = false
             hoverClear.stop()

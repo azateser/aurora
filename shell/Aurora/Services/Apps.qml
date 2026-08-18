@@ -8,8 +8,6 @@ import Quickshell.Wayland
 QtObject {
     id: root
 
-    // Dock'ta sabitlenmiş uygulamalar. Her giriş bir aday listesi tutar;
-    // ilk kurulu olan kullanılır, hiçbiri yoksa giriş atlanır.
     readonly property var pinned: [
         ["org.kde.dolphin", "nautilus", "thunar", "pcmanfm"],
         ["firefox", "chromium", "google-chrome", "org.kde.falkon"],
@@ -25,11 +23,8 @@ QtObject {
         ["systemsettings", "org.gnome.Settings"]
     ]
 
-    // Kurulu uygulamalar: id -> { name, icon, exec }
     property var entries: ({})
 
-    // Quickshell'in DesktopEntries API'si bu pakette boş dönüyor,
-    // .desktop dosyaları doğrudan okunuyor.
     readonly property Process scan: Process {
         running: true
         command: ["sh", "-c", `
@@ -66,11 +61,8 @@ QtObject {
         }
     }
 
-    // entries bir JS nesnesi olduğu için değişimi QML'e bildirmek üzere
-    // ayrı bir sayaç tutulur.
     property int revision: 0
 
-    // Proje ikon klasörü sistem temasından önce gelir.
     readonly property string iconDir:
         Qt.resolvedUrl("../../../assets/icons/")
 
@@ -81,8 +73,6 @@ QtObject {
         iconDir.toString().replace("file://", "")
 
     readonly property Process iconScan: Process {
-        // command bağlaması nesne kurulurken iconPathFs'i henüz
-        // göremiyordu; Component.onCompleted ile açıkça başlatılır.
         command: ["sh", "-c", "true"]
         stdout: SplitParser {
             splitMarker: "\n"
@@ -112,18 +102,14 @@ QtObject {
 
     property var _iconStarter: _iconInit.createObject(root)
 
-    // Tema ikonlarının oturacağı boş macOS karesi
     readonly property string blankIcon: iconDir + "_blank.png"
 
-    // Verilen kimlik için ikon yolu: önce proje klasörü, sonra tema
     function iconFor(id, themeName) {
         iconRevision
         if (localIcons[id]) return iconDir + localIcons[id]
         return themeName ? Quickshell.iconPath(themeName, true) : ""
     }
 
-    // Proje klasöründeki ikonlar macOS formatındadır (kendi squircle
-    // şekilleri var), bunlara kap uygulanmaz.
     function hasLocalIcon(id) {
         iconRevision
         return localIcons[id] !== undefined
@@ -135,7 +121,6 @@ QtObject {
         return null
     }
 
-    // ── Çöp kutusu ───────────────────────────────────────────────
     property bool trashFull: false
 
     readonly property Process trashCheck: Process {
@@ -155,14 +140,11 @@ QtObject {
         onTriggered: trashCheck.running = true
     }
 
-    // Dock'un başındaki Uygulamalar (Launchpad) girişi
     readonly property var leadingModel: [{
         id:   "aurora.apps",
         name: "Uygulamalar",
         icon: iconFor("aurora.apps", "applications-all"),
         macIcon: hasLocalIcon("aurora.apps"),
-        // Şimdilik Vicinae (Spotlight benzeri); kendi Launchpad'imiz
-        // yazılınca burası değişecek.
         exec: "vicinae toggle || qdbus6 org.kde.plasmashell /PlasmaShell "
             + "org.kde.PlasmaShell.activateLauncherMenu",
         cls:  "aurora.apps"
@@ -172,7 +154,6 @@ QtObject {
         revision; pinRevision
         const out = []
 
-        // Sabit liste + kullanıcının sonradan eklediği uygulamalar
         const groups = pinned.concat(extraPins.map(id => [id]))
 
         for (const c of groups) {
@@ -189,7 +170,6 @@ QtObject {
             })
         }
 
-        // Kaydedilmiş kullanıcı sırası varsa uygula
         if (savedOrder.length > 0) {
             const pos = {}
             savedOrder.forEach((id, i) => pos[id] = i)
@@ -202,13 +182,11 @@ QtObject {
         return out
     }
 
-    // Dock sıralamayı değiştirdiğinde çağrılır
     function saveOrder(ids) {
         savedOrder = ids
         saveConfig()
     }
 
-    // Uygulamayı dock'a ekle (sabit listede yoksa)
     function addToDock(id) {
         if (!id || extraPins.indexOf(id) >= 0) return
         const inPinned = pinned.some(g => g.indexOf(id) >= 0)
@@ -218,17 +196,24 @@ QtObject {
         saveConfig()
     }
 
-    // Çalışan ama sabitlenmemiş uygulamalar — ayırıcının solunda
-    // geçici olarak görünür, kapanınca kaybolur (macOS davranışı).
     readonly property var runningModel: {
         revision; runRevision; pinRevision
         const pinnedIds = {}
-        for (const a of pinnedModel) pinnedIds[a.id] = true
+        const seenBins = {}
+        for (const a of pinnedModel) {
+            pinnedIds[a.id] = true
+            const b = (a.exec || "").split(" ")[0].split("/").pop()
+            if (b) seenBins[b] = true
+        }
 
         const out = []
         for (const id in entries) {
             if (pinnedIds[id]) continue
             const e = entries[id]
+
+            const bin = (e.exec || "").split(" ")[0].split("/").pop()
+            if (!bin || seenBins[bin]) continue
+            seenBins[bin] = true
             const item = {
                 id: e.id, name: e.name,
                 icon: iconFor(e.id, e.icon),
@@ -240,7 +225,6 @@ QtObject {
         return out
     }
 
-    // Ayırıcının sağındaki bölüm
     readonly property var trailingModel: [{
         id:   "aurora.trash",
         name: "Çöp",
@@ -259,22 +243,14 @@ QtObject {
     readonly property int splitAt:
         leadingModel.length + pinnedModel.length + runningModel.length
 
-    // ── Çalışan uygulamalar ──────────────────────────────────────
-    // KWin, wlr-foreign-toplevel-management protokolünü desteklemiyor
-    // (ToplevelManager boş döner), bu yüzden süreç listesi taranır.
     property var runningSet: ({})
     property int runRevision: 0
 
-    // Çalışan uygulamalar: yalnızca .desktop kimliği bilinen ve
-    // kullanıcı oturumunda başlatılmış süreçler sayılır. KWin
-    // wlr-foreign-toplevel desteklemediğinden pencere listesi
-    // alınamıyor; bu en yakın yaklaşım.
     readonly property Process runScan: Process {
         running: true
         command: ["sh", "-c",
                   "ps -u \"$USER\" -o comm= --no-headers | sort -u"]
 
-        // Tarama biter bitmez uygulanır; bir sonraki turu beklemez.
         onExited: {
             const a = Object.keys(root.runningSet).sort().join(",")
             const b = Object.keys(root.pendingSet).sort().join(",")
@@ -303,14 +279,9 @@ QtObject {
         }
     }
 
-    // Tarama sonucu bir sonraki turda toplanır; ancak liste gerçekten
-    // değiştiyse revision artar. Aksi halde model her turda yeniden
-    // kurulur ve dock titrer.
     property var pendingSet: ({})
 
     readonly property Timer runPoll: Timer {
-        // Açılış veya kapanış sürerken daha sık taranır; boştayken
-        // seyrek tarama CPU'yu boşa harcamaz.
         interval: (Object.keys(launching).length > 0 || busyUntil > 0)
                   ? 180 : 1500
         running: true
@@ -325,15 +296,11 @@ QtObject {
         const bin = item.exec.split(" ")[0].split("/").pop().toLowerCase()
         if (runningSet[bin]) return true
 
-        // ps comm alanı 15 karakterle kesilir
         if (runningSet[bin.substring(0, 15)]) return true
 
-        // Süreç adı çoğu kez kısaltılır: helium-browser -> helium,
-        // code-oss -> code. İlk parça da denenir.
         const stem = bin.split(/[-_.]/)[0]
         if (stem.length >= 3 && runningSet[stem]) return true
 
-        // .desktop kimliğinin son parçası (org.kde.konsole -> konsole)
         const tail = (item.id || "").toLowerCase().split(".").pop()
         return tail.length >= 3 && runningSet[tail] === true
     }
@@ -342,15 +309,11 @@ QtObject {
 
     readonly property Process launcher: Process {}
 
-    // ── Kalıcı ayarlar ───────────────────────────────────────────
-    // ~/.config/aurora/dock.json: sıra, kaldırılanlar, eklenenler.
     readonly property string cfgDir: "$HOME/.config/aurora"
     readonly property string cfgFile: cfgDir + "/dock.json"
 
-    property var savedOrder: []      // .desktop kimlikleri, kullanıcı sırası
+    property var savedOrder: []
 
-    // Ayar dosyası satır satır okunur; JSON tek satır yazıldığı için
-    // ilk dolu satır tüm içeriktir.
     readonly property Process cfgRead: Process {
         stdout: SplitParser {
             splitMarker: "\n"
@@ -368,8 +331,6 @@ QtObject {
         }
     }
 
-
-
     readonly property Process cfgWrite: Process {}
 
     function saveConfig() {
@@ -384,12 +345,8 @@ QtObject {
         cfgWrite.running = true
     }
 
-    // Kullanıcının dock'a eklediği, sabit listede olmayan uygulamalar
     property var extraPins: []
 
-    // ── Sabitleme ────────────────────────────────────────────────
-    // Kaldırılan uygulamalar burada tutulur; pinned listesi sabit
-    // kalır, model bu kümeyi süzer.
     property var removed: ({})
     property int pinRevision: 0
 
@@ -408,8 +365,6 @@ QtObject {
         saveConfig()
     }
 
-    // Dosyaları çöpe taşır. gio varsa onu kullanır (geri alınabilir
-    // taşıma), yoksa doğrudan Trash klasörüne kopyalar.
     function moveToTrash(urls) {
         if (!urls || urls.length === 0) return
         const paths = urls.map(u =>
@@ -426,7 +381,6 @@ QtObject {
         trashFull = false
     }
 
-    // ── Bağlam menüsü eylemleri ──────────────────────────────────
     function run(cmd) {
         launcher.command = ["sh", "-c", cmd]
         launcher.running = true
@@ -437,9 +391,6 @@ QtObject {
         return item.exec.split(" ")[0].split("/").pop()
     }
 
-    // Pencere işlemleri KWin script'i üzerinden yapılır: süreç
-    // öldürmek (pkill) yanlış eşleşmelerde başka uygulamaları da
-    // kapatıyordu.
     function kwin(js) {
         const f = "/tmp/aurora-kwin-$USER.js"
         run("cat > " + f + " <<'AURORA_JS'\n" + js + "\nAURORA_JS\n"
@@ -452,7 +403,6 @@ QtObject {
           + "org.kde.kwin.Scripting.unloadScript aurora-cmd >/dev/null 2>&1")
     }
 
-    // Verilen uygulamanın pencerelerini bulan ortak JS parçası
     function winLoop(appId, body) {
         return "var L = workspace.windowList ? workspace.windowList()"
              + " : workspace.clientList();\n"
@@ -467,7 +417,6 @@ QtObject {
     }
 
     function appKey(item) {
-        // KWin'in bildirdiği kimlikle eşleşecek en kısa anahtar
         const id = (item.id || "").toLowerCase()
         const tail = id.split(".").pop()
         return tail.length >= 3 ? tail : id
@@ -504,7 +453,6 @@ QtObject {
         run("xdg-open " + JSON.stringify(path.replace(/\/[^/]+$/, "")))
     }
 
-    // Oturum açılışında başlat: ~/.config/autostart altına kopyala
     function autostartPath(item) {
         return "$HOME/.config/autostart/" + item.id + ".desktop"
     }
@@ -548,14 +496,9 @@ QtObject {
         }
     }
 
-    // Açıksa pencereye geç, değilse başlat. Yeni açıldıysa true döner
-    // (dock zıplama animasyonunu buna göre tetikler).
-    // Başlatılmış ama henüz süreç listesinde görünmeyen uygulamalar.
-    // Açılış sürerken tekrar tıklamalar yeni kopya açmasın.
     property var launching: ({})
     property int launchRevision: 0
 
-    // Kapatma/gizleme sonrası kısa süre hızlı tarama yapılır
     property int busyUntil: 0
 
     readonly property Timer busyOff: Timer {
@@ -578,7 +521,6 @@ QtObject {
         if (!item) return
         const l = launching; delete l[item.id]
         launching = l; launchRevision++
-        // Açılmakta olan süreci sonlandır
         const bin = (item.exec || "").split(" ")[0].split("/").pop()
         if (bin) run("pkill -f " + JSON.stringify(bin) + " 2>/dev/null; true")
     }
@@ -587,15 +529,13 @@ QtObject {
         if (!item || !item.exec) return false
         const wasRunning = isRunning(item)
 
-        // Zaten açıksa pencereye odaklan, yeni kopya açma
         if (wasRunning) { focusApp(item); return false }
 
-        // Açılış sürüyorsa tekrar başlatma
         if (isLaunching(item)) return false
 
-        // Exec alanındaki %f, %u gibi yer tutucular temizlenir
         const cmd = item.exec.replace(/%[fFuUdDnNickvm]/g, "").trim()
-        launcher.command = ["sh", "-c", cmd + " &"]
+        launcher.command = ["sh", "-c",
+            "setsid -f " + cmd + " >/dev/null 2>&1"]
         launcher.running = true
 
         const l = launching; l[item.id] = true
