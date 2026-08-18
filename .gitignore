@@ -3,7 +3,7 @@
 .qmlls.ini
 assets/icons-1024/
 
-# helper: uretilen protokol baglantilari ve ikili
+# helper: generated protocol bindings and the built binary
 helper/*-client-protocol.h
 helper/*-protocol.c
 helper/aurora-minimize-target
