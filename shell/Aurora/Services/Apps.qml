@@ -61,6 +61,14 @@ QtObject {
         }
     }
 
+    readonly property Timer rescan: Timer {
+        interval: 20000
+        running: true
+        repeat: true
+        onTriggered: if (!scan.running) scan.running = true
+    }
+
+
     property int revision: 0
 
     readonly property string iconDir:
@@ -527,8 +535,6 @@ QtObject {
 
     function activate(item) {
         if (!item) return false
-
-        if (AuroraApps.isAurora(item.id) && AuroraApps.open(item.id)) return false
 
         if (!item.exec) return false
         const wasRunning = isRunning(item)

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 import Aurora.Design
 
 Item {
@@ -53,7 +54,7 @@ Item {
     height: panelH + arrowH
 
     x: anchorX
-    y: anchorBottom - height
+    y: Math.max(Tokens.space.sm, anchorBottom - height)
 
     readonly property real gw:  panelW
     readonly property real gh:  panelH
@@ -65,9 +66,20 @@ Item {
     readonly property real gax: gac - gaw / 2
 
     Shape {
+        id: body
         anchors.fill: parent
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            blurMax: Tokens.size.menuShadowBlurMax
+            shadowBlur: 1.0
+            shadowVerticalOffset: Tokens.size.menuShadowY
+            shadowOpacity: Tokens.size.menuShadowOpacity
+            shadowColor: "#000000"
+        }
 
         ShapePath {
             strokeWidth: 1

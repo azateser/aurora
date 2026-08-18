@@ -6,6 +6,8 @@ import Aurora.Services
 Flickable {
     id: root
 
+    property Item overlay: null
+
     contentWidth: width
     contentHeight: body.implicitHeight + Tokens.space.xl
     boundsBehavior: Flickable.StopAtBounds
@@ -166,8 +168,9 @@ Flickable {
                 showSeparator: false
 
                 AuroraPopup {
-                    readonly property var keys: ["bottom", "top"]
-                    options: ["Altta", "Üstte"]
+                    overlay: root.overlay
+                    readonly property var keys: ["left", "bottom", "right", "top"]
+                    options: ["Solda", "Altta", "Sağda", "Üstte"]
                     current: Math.max(0, keys.indexOf(Settings.dockEdge))
                     onPicked: i => Settings.dockEdge = keys[i]
                 }

@@ -51,8 +51,8 @@ QtObject {
         readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.12)
                                                      : Qt.rgba(0, 0, 0, 0.10)
 
-        readonly property color menuBg:        root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.72)
-                                                         : Qt.rgba(1, 1, 1, 0.80)
+        readonly property color menuBg:        root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.93)
+                                                         : Qt.rgba(1, 1, 1, 0.95)
         readonly property color menuBorder:    root.dark ? Qt.rgba(1, 1, 1, 0.12)
                                                          : Qt.rgba(0, 0, 0, 0.12)
         readonly property color menuSeparator: root.dark ? Qt.rgba(1, 1, 1, 0.10)
@@ -97,6 +97,8 @@ QtObject {
         readonly property color popupBorder:   root.dark ? Qt.rgba(1, 1, 1, 0.10)
                                                          : Qt.rgba(0, 0, 0, 0.10)
         readonly property color popupSheet:    root.dark ? "#2c2c2e" : "#ffffff"
+        readonly property color popupBgHover:  root.dark ? "#545456" : "#f5f5f7"
+        readonly property color popupBgActive: root.dark ? "#5a5a5c" : "#ececee"
 
         readonly property color trafficIdle:       root.dark ? "#4a4a4c" : "#dddddd"
         readonly property color trafficIdleBorder: root.dark ? Qt.rgba(1, 1, 1, 0.08)
@@ -197,6 +199,7 @@ QtObject {
         readonly property real dockSplitGapK: 2.5456
         readonly property real dockReachIcons:    3.6000
         readonly property real dockCurve:         0.92
+        readonly property real dockFallbackScale: 0.52
         readonly property int  dockDot:        4
         readonly property int  dockDotGap:     6
         readonly property int  dockTileShadowSpread: 2
@@ -209,6 +212,7 @@ QtObject {
 
         readonly property int  menuMinWidth:  190
         readonly property int  menuRowHeight:  26
+        readonly property int  menuMaxRows:     9
         readonly property int  menuPadX:       12
         readonly property int  menuPadY:        6
         readonly property int  menuSepGap:     11
@@ -222,6 +226,9 @@ QtObject {
         readonly property int  menuSubOverlap:  4
         readonly property int  menuArrowX:     28
         readonly property int  menuSwapDelay:  90
+        readonly property int  menuShadowBlurMax:  40
+        readonly property int  menuShadowY:         6
+        readonly property real menuShadowOpacity: 0.26
         readonly property int  dockBounce:     14
         readonly property int  dockBounceTimeout: 20000
         readonly property int  dockBottomGap:  5
@@ -236,13 +243,13 @@ QtObject {
         readonly property int setWindowW:     720
         readonly property int setWindowH:     520
         readonly property int setSidebarW:    224
-        readonly property int setRowH:        32
+        readonly property int setRowH:        38
         readonly property int setRowRadius:    7
         readonly property int setLabelWidth:  148
         readonly property int setCardRadius:   10
         readonly property int navPillH:        34
         readonly property int navPillW:        70
-        readonly property int setIconBox:      20
+        readonly property int setIconBox:      30
 
         readonly property int trafficDot:     12
         readonly property int trafficGap:      8
@@ -267,10 +274,12 @@ QtObject {
         readonly property int toggleH:      22
         readonly property int toggleInset:   2
         readonly property int popupH:       22
-        readonly property int popupRadius:   6
-        readonly property int popupRowH:    24
-        readonly property int popupCheck:   26
+        readonly property int popupChevW:   16
+        readonly property int popupRadius:   5
+        readonly property int popupRowH:    22
+        readonly property int popupCheck:   22
         readonly property int popupSheetRadius: 8
+        readonly property int popupHiliteRadius: 5
         readonly property int rowH:         38
         readonly property int rowPadX:      16
         readonly property int  windowShadowBleed:       40

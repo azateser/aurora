@@ -6,21 +6,40 @@ Item {
 
     property var options: []
     property int current: 0
+    property Item overlay: null
+
     readonly property string value:
         (current >= 0 && current < options.length) ? options[current] : ""
 
     signal picked(int index)
 
     implicitHeight: Tokens.size.popupH
-    implicitWidth:  label.implicitWidth + chevron.width + Tokens.space.md
+    implicitWidth:  label.implicitWidth + chevron.width + Tokens.space.sm * 2
 
     opacity: enabled ? 1.0 : 0.4
+
+    Rectangle {
+        id: face
+        anchors.fill: parent
+        radius: Tokens.size.popupRadius
+
+        color: root.open      ? Tokens.color.popupBgActive
+             : faceHover.hovered ? Tokens.color.popupBgHover
+                                 : Tokens.color.popupBg
+
+        border.width: Tokens.size.hairline
+        border.color: Tokens.color.popupBorder
+
+        Behavior on color { ColorAnimation { duration: Tokens.motion.hover } }
+
+        HoverHandler { id: faceHover }
+    }
 
     Text {
         id: label
         anchors {
-            right: chevron.left
-            rightMargin: Tokens.space.sm
+            left: parent.left
+            leftMargin: Tokens.space.sm
             verticalCenter: parent.verticalCenter
         }
         text: root.value
@@ -32,15 +51,11 @@ Item {
         }
     }
 
-    Rectangle {
+    Item {
         id: chevron
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        width:  Tokens.size.popupH
+        width:  Tokens.size.popupChevW
         height: Tokens.size.popupH
-        radius: Tokens.size.popupRadius
-        color: Tokens.color.popupBg
-        border.width: Tokens.size.hairline
-        border.color: Tokens.color.popupBorder
 
         Canvas {
             anchors.fill: parent
@@ -53,51 +68,41 @@ Item {
                 c.lineJoin = "round"
                 const w = width, h = height
                 c.beginPath()
-                c.moveTo(w * 0.34, h * 0.44); c.lineTo(w * 0.50, h * 0.29)
+                c.moveTo(w * 0.34, h * 0.44); c.lineTo(w * 0.50, h * 0.30)
                 c.lineTo(w * 0.66, h * 0.44)
-                c.moveTo(w * 0.34, h * 0.58); c.lineTo(w * 0.50, h * 0.73)
-                c.lineTo(w * 0.66, h * 0.58)
+                c.moveTo(w * 0.34, h * 0.57); c.lineTo(w * 0.50, h * 0.71)
+                c.lineTo(w * 0.66, h * 0.57)
                 c.stroke()
             }
         }
     }
 
-    TapHandler { onTapped: menu.open = !menu.open }
+    property bool open: false
+
+    TapHandler {
+        onTapped: {
+            if (!root.overlay || root.options.length === 0) return
+            sheet.anchorTo(root)
+            root.open = true
+        }
+    }
 
     Item {
-        id: menu
-
-        property bool open: false
-
-        parent: {
-            let p = root
-            while (p.parent) p = p.parent
-            return p
-        }
-
-        anchors.fill: parent
-        visible: menu.open
+        id: catcher
+        parent: root.overlay
+        x: 0
+        y: 0
+        width:  root.overlay ? root.overlay.width  : 0
+        height: root.overlay ? root.overlay.height : 0
+        visible: root.open
         z: 9999
 
-        TapHandler {
-            onTapped: menu.open = false
-        }
+        TapHandler { onTapped: root.open = false }
 
         Rectangle {
             id: sheet
 
-            readonly property point origin:
-                root.mapToItem(menu, 0, 0)
-
-            x: origin.x + root.width - width
-            y: {
-                const want = origin.y - root.current * Tokens.size.popupRowH
-                            - Tokens.space.xs
-                return Math.max(Tokens.space.sm,
-                       Math.min(want, menu.height - height - Tokens.space.sm))
-            }
-
-            width: Math.max(root.width + Tokens.space.xl, list.maxW
+            width: Math.max(root.width, list.maxW
                           + Tokens.size.popupCheck + Tokens.space.lg)
             height: list.implicitHeight + Tokens.space.xs * 2
             radius: Tokens.size.popupSheetRadius
@@ -106,8 +111,17 @@ Item {
             border.width: Tokens.size.hairline
             border.color: Tokens.color.popupBorder
 
-            opacity: menu.open ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Tokens.motion.fade } }
+            function anchorTo(src) {
+                const o = src.mapToItem(root.overlay, 0, 0)
+                sheet.x = Math.max(Tokens.space.sm,
+                          Math.min(o.x, root.overlay.width - sheet.width
+                                      - Tokens.space.sm))
+                const want = o.y - root.current * Tokens.size.popupRowH
+                           - Tokens.space.xs
+                sheet.y = Math.max(Tokens.space.sm,
+                          Math.min(want, root.overlay.height - sheet.height
+                                       - Tokens.space.sm))
+            }
 
             Column {
                 id: list
@@ -121,20 +135,26 @@ Item {
                 Repeater {
                     model: root.options
 
-                    Rectangle {
+                    Item {
                         id: item
                         required property var modelData
                         required property int index
 
                         width: parent.width
                         height: Tokens.size.popupRowH
-                        color: hov.hovered ? Tokens.color.accent : "transparent"
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin:  Tokens.space.xs
+                            anchors.rightMargin: Tokens.space.xs
+                            radius: Tokens.size.popupHiliteRadius
+                            color: hov.hovered ? Tokens.color.accent : "transparent"
+                        }
 
                         Text {
-                            id: tick
                             anchors {
                                 left: parent.left
-                                leftMargin: Tokens.space.sm
+                                leftMargin: Tokens.space.sm + Tokens.space.xs
                                 verticalCenter: parent.verticalCenter
                             }
                             text: "✓"
@@ -149,9 +169,9 @@ Item {
                         Text {
                             anchors {
                                 left: parent.left
-                                leftMargin: Tokens.size.popupCheck
+                                leftMargin: Tokens.size.popupCheck + Tokens.space.xs
                                 right: parent.right
-                                rightMargin: Tokens.space.sm
+                                rightMargin: Tokens.space.sm + Tokens.space.xs
                                 verticalCenter: parent.verticalCenter
                             }
                             text: item.modelData
@@ -172,7 +192,7 @@ Item {
                             onTapped: {
                                 root.current = item.index
                                 root.picked(item.index)
-                                menu.open = false
+                                root.open = false
                             }
                         }
                     }

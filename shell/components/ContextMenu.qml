@@ -18,6 +18,12 @@ Item {
     readonly property real panelW: main.width
     readonly property real panelH: main.height
 
+    readonly property bool subOpen: sub.open
+    readonly property real subX: sub.x
+    readonly property real subY: sub.y
+    readonly property real subW: sub.width
+    readonly property real subH: sub.height
+
     onOpenChanged: if (!open) sub.open = false
 
     anchors.fill: parent

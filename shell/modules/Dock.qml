@@ -11,20 +11,35 @@ PanelWindow {
     id: dock
 
     readonly property string edge: Settings.dockEdge
-    readonly property bool atTop: edge === "top"
+    readonly property bool atTop:   edge === "top"
+    readonly property bool atLeft:  edge === "left"
+    readonly property bool atRight: edge === "right"
+    readonly property bool vert:    atLeft || atRight
+
+    function mainOf(px, py)  { return dock.vert ? py : px }
+    function crossOf(px, py) { return dock.vert ? px : py }
+
+    function maskMain(i, sz) {
+        return dock.crossOf(plate.y, plate.x)
+             + dock.centerOf(dock.order(i)) - sz / 2
+    }
+    function maskCross(sz) {
+        const near = dock.atTop || dock.atLeft
+        return dock.crossOf(plate.x, plate.y)
+             + (near ? dock.padY : dock.padY + dock.base - sz)
+    }
 
     anchors {
-        top:    dock.atTop
-        bottom: !dock.atTop
-        left:   true
-        right:  true
+        top:    dock.vert ? true  : dock.atTop
+        bottom: dock.vert ? true  : !dock.atTop
+        left:   dock.vert ? dock.atLeft  : true
+        right:  dock.vert ? dock.atRight : true
     }
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    exclusiveZone: dock.padY * 2 + base
-                 + Tokens.size.dockBottomGap
+    exclusiveZone: dock.padY * 2 + base + Tokens.size.dockBottomGap
 
     readonly property real plateR: base * Tokens.size.dockPlateRadius
 
@@ -75,225 +90,218 @@ PanelWindow {
 
     mask: Region {
         Region {
-            x: plate.x
-            y: plate.y
-            width: plate.width
-            height: plate.height + Tokens.size.dockBottomGap
+            readonly property int b: Tokens.size.menuShadowBlurMax
+            x: menu.open ? menu.panelX - b : 0
+            y: menu.open ? menu.panelY - b : 0
+            width:  menu.open ? menu.panelW + b * 2 : 0
+            height: menu.open ? menu.panelH + b * 2 : 0
+        }
+
+        Region {
+            readonly property bool on: menu.open && menu.subOpen
+            x: on ? menu.subX : 0
+            y: on ? menu.subY : 0
+            width:  on ? menu.subW : 0
+            height: on ? menu.subH : 0
+        }
+
+        Region {
+            readonly property int g: Tokens.size.dockBottomGap
+            x: plate.x - (dock.atRight ? 0 : (dock.atLeft ? g : 0))
+            y: plate.y - (dock.atTop ? g : 0)
+            width:  plate.width  + (dock.vert ? g : 0)
+            height: plate.height + (dock.vert ? 0 : g)
         }
 
         Region {
             readonly property bool live: dock.dragIndex < 0 && 0 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(0) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(0)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(0, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(0, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 1 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(1) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(1)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(1, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(1, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 2 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(2) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(2)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(2, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(2, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 3 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(3) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(3)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(3, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(3, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 4 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(4) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(4)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(4, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(4, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 5 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(5) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(5)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(5, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(5, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 6 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(6) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(6)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(6, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(6, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 7 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(7) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(7)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(7, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(7, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 8 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(8) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(8)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(8, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(8, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 9 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(9) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(9)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(9, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(9, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 10 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(10) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(10)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(10, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(10, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 11 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(11) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(11)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(11, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(11, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 12 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(12) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(12)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(12, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(12, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 13 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(13) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(13)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(13, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(13, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 14 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(14) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(14)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(14, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(14, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 15 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(15) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(15)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(15, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(15, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 16 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(16) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(16)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(16, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(16, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 17 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(17) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(17)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(17, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(17, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 18 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(18) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(18)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(18, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(18, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 19 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(19) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(19)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(19, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(19, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 20 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(20) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(20)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(20, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(20, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 21 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(21) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(21)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(21, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(21, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 22 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(22) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(22)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(22, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(22, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
         Region {
             readonly property bool live: dock.dragIndex < 0 && 23 < dock.apps.length
             readonly property real sz: live ? dock.drawSize(23) : 0
-            x: live ? plate.x + dock.centerOf(dock.order(23)) - sz / 2 : 0
-            y: live ? plate.y + (dock.atTop ? dock.padY
-                                            : dock.padY + dock.base - sz) : 0
+            x: live ? (dock.vert ? dock.maskCross(sz) : dock.maskMain(23, sz)) : 0
+            y: live ? (dock.vert ? dock.maskMain(23, sz) : dock.maskCross(sz)) : 0
             width:  sz
             height: sz
         }
@@ -306,8 +314,19 @@ PanelWindow {
         }
     }
 
-    implicitHeight: dock.iconMax + Tokens.size.dockHoverSlack
-                  + Tokens.size.dockLiftRoom + Tokens.space.xl
+    readonly property int menuRoom:
+        Tokens.size.menuMaxRows * Tokens.size.menuRowHeight
+      + Tokens.size.menuPadY * 2 + Tokens.size.menuGap
+      + dock.padY * 2 + dock.base
+      + Tokens.size.dockBottomGap + Tokens.space.xl
+
+    readonly property int thickness: Math.max(
+        dock.iconMax + Tokens.size.dockHoverSlack
+      + Tokens.size.dockLiftRoom + Tokens.space.xl,
+        dock.menuRoom)
+
+    implicitHeight: dock.vert ? 0 : dock.thickness
+    implicitWidth:  dock.vert ? dock.thickness : 0
 
     property var apps: Apps.model
     readonly property int splitAt: Apps.splitAt
@@ -364,6 +383,11 @@ PanelWindow {
 
         const items = []
 
+        if (AuroraApps.isAurora(app.id)) {
+            items.push({ label: "Aurora Ayarları", kind: "item", act: "aurora" })
+            items.push({ kind: "separator" })
+        }
+
         if (running) {
             items.push({ label: "Tüm Pencereleri Göster", kind: "item",
                          act: "showall" })
@@ -395,14 +419,22 @@ PanelWindow {
         }
         hoverIndex = -1
 
-        const originX = (dock.width - dock.plateWidth) / 2
-        const iconCenter = originX + homeCenter(i)
+        const sz = dock.sizeOf(i)
 
-        const realCenter = plate.x + centerOf(order(i))
-
-        menu.anchorX = realCenter - Tokens.size.menuArrowX
-        const iconTop = plate.y + dock.pad + dock.base - dock.sizeOf(i)
-        menu.anchorBottom = iconTop - Tokens.size.menuGap
+        if (dock.vert) {
+            const cy = plate.y + centerOf(order(i))
+            menu.anchorX = dock.atLeft
+                ? plate.x + plate.width + Tokens.size.menuGap
+                : plate.x - Tokens.size.menuGap
+            menu.anchorBottom = cy + Tokens.size.menuArrowX
+        } else {
+            const realCenter = plate.x + centerOf(order(i))
+            menu.anchorX = realCenter - Tokens.size.menuArrowX
+            const iconTop = dock.atTop
+                ? plate.y + dock.padY + sz + Tokens.size.menuGap
+                : plate.y + dock.pad + dock.base - sz - Tokens.size.menuGap
+            menu.anchorBottom = iconTop
+        }
         menu.open = true
     }
 
@@ -424,6 +456,7 @@ PanelWindow {
                 if (dock.bounceIndex === menuIndex) dock.bounceIndex = -1
                 break
             case "showall":   Apps.showAllWindows(app);   break
+            case "aurora":    AuroraApps.open(app.id);    break
             case "emptytrash": Apps.emptyTrash();          break
 
             case "open":
@@ -508,7 +541,7 @@ PanelWindow {
 
     property int  dragIndex: -1
     property int  dropIndex: -1
-    property real dragScreenX: 0
+    property real dragScreenMain: 0
     property real dragCY: 0
     property real dragHome: 0
     property real grabDX: 0
@@ -572,14 +605,21 @@ PanelWindow {
     Item {
         id: plate
 
-        width:  dock.plateWidth + dock.layout.total
-                - dock.liftT * (dock.base + dock.gap)
-        height: dock.padY * 2 + dock.base
+        readonly property real mainLen: dock.plateWidth + dock.layout.total
+                                      - dock.liftT * (dock.base + dock.gap)
+        readonly property real crossLen: dock.padY * 2 + dock.base
 
-        y: dock.atTop
-             ? Tokens.size.dockBottomGap
-             : dock.height - plate.height - Tokens.size.dockBottomGap
-        x: (dock.width - plate.width) / 2
+        width:  dock.vert ? crossLen : mainLen
+        height: dock.vert ? mainLen  : crossLen
+
+        x: dock.vert
+             ? (dock.atLeft ? Tokens.size.dockBottomGap
+                            : dock.width - plate.width - Tokens.size.dockBottomGap)
+             : (dock.width - plate.width) / 2
+        y: dock.vert
+             ? (dock.height - plate.height) / 2
+             : (dock.atTop ? Tokens.size.dockBottomGap
+                           : dock.height - plate.height - Tokens.size.dockBottomGap)
 
         Item {
             anchors.fill: parent
@@ -640,22 +680,27 @@ PanelWindow {
                 height: size
                 z: held ? 10 : 0
 
-                x: {
+                readonly property real mainPos: {
                     const target = held
-                        ? dock.dragScreenX - plate.x - size / 2
+                        ? dock.dragScreenMain - (dock.vert ? plate.y : plate.x) - size / 2
                         : dock.centerOf(dock.order(index)) - size / 2
                     if (!settlingMe) return target
                     return dock.settleFromX
                          + (target - dock.settleFromX) * dock.settleT
                 }
-                y: {
+
+                readonly property real crossPos: {
+                    const near = dock.atTop || dock.atLeft
                     const target = held ? dock.dragCY - size / 2
-                                        : (dock.atTop ? dock.padY
-                                                      : dock.padY + dock.base - size)
+                                        : (near ? dock.padY
+                                                : dock.padY + dock.base - size)
                     if (!settlingMe) return target
                     return dock.settleFromY
                          + (target - dock.settleFromY) * dock.settleT
                 }
+
+                x: dock.vert ? crossPos : mainPos
+                y: dock.vert ? mainPos  : crossPos
 
                 Behavior on x {
                     enabled: !slot.held && dock.dragIndex >= 0
@@ -694,8 +739,14 @@ PanelWindow {
                 Item {
                     id: tile
                     anchors.fill: parent
-                    anchors.bottomMargin: slot.bounce * Tokens.size.dockBounce
-                    anchors.topMargin: -slot.bounce * Tokens.size.dockBounce
+
+                    readonly property real jump: slot.bounce * Tokens.size.dockBounce
+                    readonly property bool near: dock.atTop || dock.atLeft
+
+                    anchors.leftMargin:   dock.vert ? (near ?  jump : -jump) : 0
+                    anchors.rightMargin:  dock.vert ? (near ? -jump :  jump) : 0
+                    anchors.topMargin:    dock.vert ? 0 : (near ?  jump : -jump)
+                    anchors.bottomMargin: dock.vert ? 0 : (near ? -jump :  jump)
 
                     readonly property bool bare:
                         slot.modelData.macIcon === true
@@ -772,8 +823,8 @@ PanelWindow {
                         text: slot.modelData.name.charAt(0)
                         color: Tokens.color.text
                         font {
-                            family:    Tokens.font.family
-                            pixelSize: parent.height * 0.42
+                            family:    Tokens.font.pick(parent.height * 0.52)
+                            pixelSize: parent.height * Tokens.size.dockFallbackScale
                             weight:    Tokens.font.weightSemibold
                         }
                     }
@@ -786,8 +837,15 @@ PanelWindow {
                     radius: width / 2
                     color: Tokens.color.runningDot
 
-                    x: (slot.width - width) / 2
-                    y: slot.height + Tokens.size.dockDotGap
+                    readonly property bool near: dock.atTop || dock.atLeft
+                    readonly property int off: Tokens.size.dockDotGap
+
+                    x: dock.vert
+                         ? (near ? -width - off : slot.width + off)
+                         : (slot.width - width) / 2
+                    y: dock.vert
+                         ? (slot.height - height) / 2
+                         : (near ? -height - off : slot.height + off)
                 }
             }
         }
@@ -861,10 +919,15 @@ PanelWindow {
         property real center: 0
 
         function syncCenter() {
-            if (icon) center = plate.x + icon.x + icon.width / 2
-            else if (dock.hoverIndex >= 0)
-                center = (dock.width - dock.plateWidth) / 2
+            if (icon) {
+                center = dock.vert
+                    ? plate.y + icon.y + icon.height / 2
+                    : plate.x + icon.x + icon.width / 2
+            } else if (dock.hoverIndex >= 0) {
+                const span = dock.vert ? dock.height : dock.width
+                center = (span - dock.plateWidth) / 2
                        + dock.homeCenter(dock.hoverIndex)
+            }
         }
 
         onIconChanged: { syncCenter(); syncY() }
@@ -879,8 +942,16 @@ PanelWindow {
             function onLayoutChanged() { tip.syncCenter(); tip.syncY() }
         }
 
-        x: Math.max(Tokens.space.sm,
-           Math.min(dock.width - width - Tokens.space.sm, center - width / 2))
+        readonly property real alongPos: Math.max(Tokens.space.sm,
+            Math.min((dock.vert ? dock.height : dock.width)
+                     - (dock.vert ? height : width) - Tokens.space.sm,
+                     center - (dock.vert ? height : width) / 2))
+
+        readonly property real acrossPos: tip.below
+            ? anchorY + Tokens.size.dockTipGap
+            : anchorY - (dock.vert ? width : height) - Tokens.size.dockTipGap
+
+        x: dock.vert ? acrossPos : alongPos
 
         function place() {}
 
@@ -895,21 +966,38 @@ PanelWindow {
         onWidthChanged: place()
         property real anchorY: 0
 
+        readonly property bool below: dock.vert ? dock.atLeft : dock.atTop
+
         function syncY() {
-            if (icon)
-                anchorY = plate.y + icon.y
-                        - icon.bounce * Tokens.size.dockBounce
+            if (!icon) return
+            if (dock.vert) {
+                const j = icon.bounce * Tokens.size.dockBounce
+                anchorY = tip.below
+                    ? plate.x + icon.x + icon.width + j
+                    : plate.x + icon.x - j
+            } else {
+                anchorY = tip.below
+                    ? plate.y + icon.y + icon.height
+                        + icon.bounce * Tokens.size.dockBounce
+                    : plate.y + icon.y - icon.bounce * Tokens.size.dockBounce
+            }
         }
 
-        y: anchorY - height - Tokens.size.dockTipGap
+        y: dock.vert ? alongPos : acrossPos
 
-        readonly property real arrowH: Tokens.size.dockTipArrow
+        readonly property real arrowH: dock.vert ? 0 : Tokens.size.dockTipArrow
 
         Shape {
             id: bubble
             anchors.fill: parent
             antialiasing: true
             preferredRendererType: Shape.CurveRenderer
+
+            transform: Scale {
+                origin.x: tip.width / 2
+                origin.y: tip.height / 2
+                yScale: (!dock.vert && tip.below) ? -1 : 1
+            }
 
             readonly property real w: tip.width
             readonly property real h: tip.height - tip.arrowH
@@ -958,7 +1046,9 @@ PanelWindow {
         Text {
             id: text
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (tip.height - tip.arrowH - implicitHeight) / 2
+            y: tip.below
+                 ? tip.arrowH + (tip.height - tip.arrowH - implicitHeight) / 2
+                 : (tip.height - tip.arrowH - implicitHeight) / 2
             text: tip.label
             color: Tokens.color.text
             font {
@@ -975,26 +1065,32 @@ PanelWindow {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
 
-        readonly property real originX: (dock.width - dock.plateWidth) / 2
+        readonly property real originMain: dock.vert
+            ? (dock.height - dock.plateWidth) / 2
+            : (dock.width  - dock.plateWidth) / 2
 
         property real pressX: 0
         property real pressY: 0
         property int  candidate: -1
 
         function slotAt(lx, ly) {
+            const near = dock.atTop || dock.atLeft
             for (let i = 0; i < dock.apps.length; i++) {
                 const sz = dock.sizeOf(i)
                 const c  = dock.centerOf(dock.order(i))
-                const top = dock.pad + dock.base - sz
+                const lo = near ? dock.padY : dock.pad + dock.base - sz
+                const hi = near ? dock.padY + sz : dock.pad + dock.base
                 if (lx >= c - sz / 2 && lx <= c + sz / 2
-                 && ly >= top && ly <= dock.pad + dock.base) return i
+                 && ly >= lo && ly <= hi) return i
             }
             return -1
         }
 
         onPressed: (e) => {
-            const lx = e.x - plate.x
-            const ly = e.y - plate.y
+            const lx = dock.mainOf(e.x, e.y)
+                     - dock.crossOf(plate.y, plate.x)
+            const ly = dock.crossOf(e.x, e.y)
+                     - dock.crossOf(plate.x, plate.y)
             const hit = slotAt(lx, ly)
 
             if (e.button === Qt.RightButton) {
@@ -1013,13 +1109,16 @@ PanelWindow {
         }
 
         onPositionChanged: (e) => {
-            const lx = e.x - originX
-            const ly = e.y - plate.y
+            const lx = dock.mainOf(e.x, e.y) - originMain
+            const ly = dock.crossOf(e.x, e.y)
+                     - dock.crossOf(plate.x, plate.y)
 
             if (pressed && candidate >= 0 && dock.dragIndex < 0
                 && Math.hypot(e.x - pressX, e.y - pressY)
                    > Tokens.size.dockDragThreshold) {
-                dock.grabDX = e.x - (plate.x + dock.centerOf(dock.order(candidate)))
+                dock.grabDX = dock.mainOf(e.x, e.y)
+                            - (dock.crossOf(plate.y, plate.x)
+                               + dock.centerOf(dock.order(candidate)))
                 dock.grabDY = ly - (dock.pad + dock.base
                                     - dock.sizeOf(candidate) / 2)
                 dock.heldSize = dock.sizeOf(candidate)
@@ -1029,14 +1128,14 @@ PanelWindow {
             }
 
             if (dock.dragIndex >= 0) {
-                dock.dragScreenX = e.x - dock.grabDX
+                dock.dragScreenMain = dock.mainOf(e.x, e.y) - dock.grabDX
                 dock.dragCY = ly - dock.grabDY
                 dock.lifted = ly < 0
 
                 dock.cursor = lx
                 dock.active = true
 
-                dock.dragHome = e.x - dock.grabDX - originX
+                dock.dragHome = dock.mainOf(e.x, e.y) - dock.grabDX - originMain
 
                 const step = dock.base + dock.gap
                 let n = 0
@@ -1051,16 +1150,26 @@ PanelWindow {
 
             if (menu.open) return
 
-            const top = dock.active
-                      ? dock.pad + dock.base - dock.iconMax
-                      : dock.pad - Tokens.size.dockEnterLead
+            const near = dock.atTop || dock.atLeft
+            const thick = dock.crossOf(plate.width, plate.height)
 
-            const inside = ly >= top && ly <= plate.height
+            const lo = near
+                ? 0 - Tokens.size.dockEnterLead
+                : (dock.active ? dock.pad + dock.base - dock.iconMax
+                               : dock.pad - Tokens.size.dockEnterLead)
+            const hi = near
+                ? (dock.active ? dock.iconMax + Tokens.size.dockEnterLead
+                               : thick + Tokens.size.dockEnterLead)
+                : thick
+
+            const inside = ly >= lo && ly <= hi
                         && lx >= 0 && lx <= dock.plateWidth
 
             dock.cursor = lx
             dock.active = inside
-            const hit = inside ? slotAt(e.x - plate.x, ly) : -1
+            const hit = inside
+                ? slotAt(dock.mainOf(e.x, e.y)
+                         - dock.crossOf(plate.y, plate.x), ly) : -1
             if (hit >= 0) {
                 hoverClear.stop()
                 dock.hoverIndex = hit
@@ -1088,7 +1197,9 @@ PanelWindow {
             pressY = 0
 
             dock.settleFromSize = dock.heldSize
-            dock.settleFromX = dock.dragScreenX - plate.x - dock.heldSize / 2
+            dock.settleFromX = dock.dragScreenMain
+                             - (dock.vert ? plate.y : plate.x)
+                             - dock.heldSize / 2
             dock.settleFromY = dock.dragCY - dock.heldSize / 2
             dock.settleAnim = false
             dock.settleT = 0
@@ -1113,8 +1224,9 @@ PanelWindow {
                 Apps.saveOrder(next.map(a => a.id))
             }
 
-            const rx = e.x - originX
-            const ry = e.y - plate.y
+            const rx = dock.mainOf(e.x, e.y) - originMain
+            const ry = dock.crossOf(e.x, e.y)
+                     - dock.crossOf(plate.x, plate.y)
             const inside = ry >= dock.pad - Tokens.size.dockEnterLead
                         && ry <= plate.height
                         && rx >= 0 && rx <= dock.plateWidth

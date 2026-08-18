@@ -97,6 +97,8 @@ FloatingWindow {
         }
     }
 
+    property alias overlay: overlayLayer
+
     Rectangle {
         id: frame
         anchors.fill: parent
@@ -308,8 +310,14 @@ FloatingWindow {
                 }
                 clip: true
                 sourceComponent: win.pane === "desktop-dock" ? dockPane : null
-                Component { id: dockPane; DesktopDockPane {} }
+                Component { id: dockPane; DesktopDockPane { overlay: overlayLayer } }
             }
+        }
+
+        Item {
+            id: overlayLayer
+            anchors.fill: parent
+            z: 1000
         }
     }
 }
