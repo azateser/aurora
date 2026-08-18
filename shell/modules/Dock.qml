@@ -276,18 +276,18 @@ PanelWindow {
         const running = Apps.isRunning(app)
 
         const opts = [
-            { label: "Dock'ta Tut", kind: "item",
+            { label: "Keep in Dock", kind: "item",
               checked: !app.temporary && Apps.isPinned(app), act: "pin" },
-            { label: "Oturum Açılışında Aç", kind: "item",
+            { label: "Open at Login", kind: "item",
               checked: Apps.isAutostart(app), act: "autostart" },
-            { label: "Dosya Yöneticisinde Göster", kind: "item",
+            { label: "Show in File Manager", kind: "item",
               act: "reveal" }
         ]
 
         if (app.cls === "aurora.trash") {
             menu.model = [
-                { label: "Aç", kind: "item", act: "open" },
-                { label: "Çöp Kutusunu Boşalt", kind: "item",
+                { label: "Open", kind: "item", act: "open" },
+                { label: "Empty Trash", kind: "item",
                   act: "emptytrash", enabled: Apps.trashFull }
             ]
             showMenuAt(i)
@@ -312,29 +312,29 @@ PanelWindow {
         }
 
         if (AuroraApps.isAurora(app.id)) {
-            items.push({ label: "Aurora Ayarları", kind: "item", act: "aurora" })
+            items.push({ label: "Aurora Settings", kind: "item", act: "aurora" })
             items.push({ kind: "separator" })
         }
 
         if (running) {
-            items.push({ label: "Yeni Pencere", kind: "item", act: "newwin" })
-            items.push({ label: "Tüm Pencereleri Göster", kind: "item",
+            items.push({ label: "New Window", kind: "item", act: "newwin" })
+            items.push({ label: "Show All Windows", kind: "item",
                          act: "showall" })
             items.push({ kind: "separator" })
-            items.push({ label: "Seçenekler", kind: "item", submenu: opts })
+            items.push({ label: "Options", kind: "item", submenu: opts })
             items.push({ kind: "separator" })
-            items.push({ label: "Gizle", kind: "item", act: "hide" })
-            items.push({ label: "Çık",   kind: "item", act: "quit" })
+            items.push({ label: "Hide", kind: "item", act: "hide" })
+            items.push({ label: "Quit",   kind: "item", act: "quit" })
         } else if (Apps.isLaunching(app)) {
-            items.push({ label: "Seçenekler", kind: "item", submenu: opts })
+            items.push({ label: "Options", kind: "item", submenu: opts })
             items.push({ kind: "separator" })
-            items.push({ label: "Çık", kind: "item", act: "quit" })
+            items.push({ label: "Quit", kind: "item", act: "quit" })
         } else {
-            items.push({ label: "Aç", kind: "item", act: "open" })
-            items.push({ label: "Son Kullanılanlar", kind: "item",
+            items.push({ label: "Open", kind: "item", act: "open" })
+            items.push({ label: "Recents", kind: "item",
                          enabled: false })
             items.push({ kind: "separator" })
-            items.push({ label: "Seçenekler", kind: "item", submenu: opts })
+            items.push({ label: "Options", kind: "item", submenu: opts })
         }
 
         menu.model = items

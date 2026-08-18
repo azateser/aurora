@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dagitim paketi olusturur: dist/aurora-dock-<surum>.tar.gz
+# Builds a distribution package: dist/aurora-dock-<version>.tar.gz
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,7 +11,7 @@ STAGE="$OUT/$NAME"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 
-# --- calisma icin gerekenler -------------------------------------------
+# --- runtime files ------------------------------------------------------
 cp -r "$ROOT/shell"    "$STAGE/"
 cp -r "$ROOT/assets"   "$STAGE/"
 cp -r "$ROOT/helper"   "$STAGE/"
@@ -21,23 +21,23 @@ cp "$ROOT/scripts/install.sh"       "$STAGE/scripts/"
 cp "$ROOT/scripts/install-rules.sh" "$STAGE/scripts/"
 cp "$ROOT/LICENSE" "$ROOT/README.md" "$STAGE/"
 
-# --- gereksizleri at ----------------------------------------------------
+# --- drop what isn't needed ---------------------------------------------
 rm -rf "$STAGE/assets/icons-1024"
-rm -f  "$STAGE/helper/aurora-minimize-target"          # kullanicida derlenir
+rm -f  "$STAGE/helper/aurora-minimize-target"          # built on the user's machine
 rm -f  "$STAGE/helper"/*-client-protocol.h "$STAGE/helper"/*-protocol.c
-rm -f  "$STAGE/shell/shell.qml"                        # tam kabuk henuz hazir degil
+rm -f  "$STAGE/shell/shell.qml"                        # full shell not ready yet
 rm -rf "$STAGE/shell/modules/Wallpaper.qml" "$STAGE/shell/modules/TopBar.qml"
 find "$STAGE" -name '.*' -maxdepth 2 -delete 2>/dev/null || true
 
-# --- surum bilgisi ------------------------------------------------------
+# --- version stamp ------------------------------------------------------
 cat > "$STAGE/VERSION" <<VER_EOF
 Aurora Dock $VER
 $(date +%Y-%m-%d)
 VER_EOF
 
-# --- paketle ------------------------------------------------------------
+# --- archive ------------------------------------------------------------
 tar -czf "$OUT/$NAME.tar.gz" -C "$OUT" "$NAME"
 rm -rf "$STAGE"
 
-echo "Paket hazir: dist/$NAME.tar.gz"
+echo "Package ready: dist/$NAME.tar.gz"
 du -h "$OUT/$NAME.tar.gz" | cut -f1

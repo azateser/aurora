@@ -1,380 +1,388 @@
 # Aurora
 
-Linux için macOS benzeri bir masaüstü kabuğu. KWin compositor'ünün
-üzerinde çalışır, arayüzün tamamı QML ile yazılmıştır.
+A macOS-like desktop shell for Linux. It runs on top of the KWin
+compositor, and the entire interface is written in QML.
 
-<!-- Görseller docs/media/ altına eklendiğinde bu yorumu kaldırın.
+<!-- Remove this comment once the images are added under docs/media/.
 ![Aurora dock](docs/media/dock.png)
 -->
 
-## Amaç
+## Purpose
 
-Linux masaüstlerinin görünümünü beğenmeyip macOS'un arayüz kalitesini
-isteyenler için, **işletim sistemini değiştirmeden** o deneyimi sunmak.
+For people who dislike how Linux desktops look and want the interface
+quality of macOS, **without switching operating systems**.
 
-Aurora bir dağıtım ya da compositor değil — mevcut KDE Plasma kurulumunun
-üzerine geçen bir arayüz katmanı. Alttaki sistem (KWin, Wayland, pencere
-yönetimi) olduğu gibi kalır; Aurora yalnızca gördüğünüz ve dokunduğunuz
-kısmı değiştirir.
+Aurora is not a distribution or a compositor — it is an interface layer
+that sits on top of an existing KDE Plasma installation. The underlying
+system (KWin, Wayland, window management) stays as it is; Aurora only
+changes the part you see and touch.
 
-Hedef "benzer" değil **birebir** olmak: ikon büyütme eğrisi, boşluk
-oranları, animasyon süreleri ve renkler Apple'ın kendi ölçülerinden
-türetilmiştir. Ayrıntılar aşağıdaki tasarım sistemi bölümünde.
+The goal is not "similar" but **identical**: the icon magnification
+curve, spacing ratios, animation durations and colors are derived from
+Apple's own measurements. Details are in the design system section below.
 
 ---
 
-## Kurulum
+## Installation
 
 ```
 git clone <repo> aurora && cd aurora
 ./scripts/install.sh
 ```
 
-Kurulum betiği şunları yapar:
+The install script does the following:
 
-- bağımlılıkları denetler
-- yardımcı programı derler (küçültme animasyonu için, isteğe bağlı)
-- Wayland protokol iznini ve KWin pencere kuralını ayarlar
-- **her açılışta başlaması için** otomatik başlatma girdisi oluşturur
-- **Plasma panelini gizler** (Aurora dock'u ile çakışmasın diye)
-- SF Pro yazı tipini denetler, yoksa Inter'e düşeceğini bildirir
+- checks dependencies
+- builds the helper program (for the minimize animation, optional)
+- sets up the Wayland protocol permission and the KWin window rule
+- creates an autostart entry **so it starts on every login**
+- **hides the Plasma panel** (so it does not conflict with Aurora's dock)
+- checks for the SF Pro font and reports the fallback to Inter if missing
 
-Kaldırmak ve sistemi eski haline döndürmek için:
+To uninstall and restore the system to its previous state:
 
 ```
 ./scripts/uninstall.sh
 ```
 
-Plasma paneli geri gelir, otomatik başlatma kalkar, KWin kuralı silinir.
-Ayarlarınız `~/.config/aurora/` altında korunur.
+The Plasma panel comes back, the autostart entry is removed, and the KWin
+rule is deleted. Your settings are preserved under `~/.config/aurora/`.
 
-### SF Pro yazı tipi (isteğe bağlı)
+### SF Pro font (optional)
 
-macOS'un yazı tipi Apple'ın lisansı gereği pakete dahil edilemez.
-Kendi makinenize kurmak isterseniz:
+macOS's font cannot be bundled with the package because of Apple's
+license. If you want to install it on your own machine:
 
 ```
 ./scripts/install-font.sh
 ```
 
-Apple'dan indirir (~207 MB) ve kullanıcı dizinine kurar. Kurulmazsa
-Aurora açık lisanslı Inter'i kullanır.
+It downloads from Apple (~207 MB) and installs into the user directory.
+If it is not installed, Aurora uses the openly licensed Inter.
 
-**Gerekenler:** `quickshell` (Arch'ta `noctalia-qs`), `qt6-tools`,
-KDE Plasma 6 (Wayland). İsteğe bağlı: `gcc` ve `wayland-scanner`
-(küçültme animasyonunun dock ikonuna gitmesi için).
+**Requirements:** `quickshell` (`noctalia-qs` on Arch), `qt6-tools`,
+KDE Plasma 6 (Wayland). Optional: `gcc` and `wayland-scanner`
+(so the minimize animation targets the dock icon).
 
-## Çalıştırma
+## Running
 
-Mevcut masaüstünün üzerinde yalnızca dock:
+Just the dock on top of your current desktop:
 
 ```
 ./scripts/dock.sh
 ```
 
-Tam kabuk (duvar kağıdı + üst bar + dock) yalıtılmış bir KWin
-oturumunda, hot reload ile:
+The full shell (wallpaper + top bar + dock) in an isolated KWin session,
+with hot reload:
 
 ```
 ./scripts/dev.sh
 ```
 
-Ayarlar penceresi dock'taki ayarlar ikonuna sağ tıklayıp
-**Aurora Ayarları** ile açılır.
+The settings window opens by right-clicking the settings icon in the dock
+and choosing **Aurora Settings**.
 
 ---
 
-<!-- Görseller docs/media/ altına eklendiğinde bu yorumu kaldırın.
-     Hangi görsellerin gerektiği: docs/media/README.md
+<!-- Remove this comment once the images are added under docs/media/.
+     Which images are needed: docs/media/README.md
 
-## Ekran görüntüleri
+## Screenshots
 
 | | |
 |---|---|
-| ![Büyütme dalgası](docs/media/magnify.png) | ![Bağlam menüsü](docs/media/menu.png) |
-| Büyütme dalgası | Bağlam menüsü ve pencere listesi |
-| ![Sistem Ayarları](docs/media/settings.png) | ![Dikey dock](docs/media/vertical.png) |
-| Sistem Ayarları | Sol kenarda dock |
+| ![Magnification wave](docs/media/magnify.png) | ![Context menu](docs/media/menu.png) |
+| Magnification wave | Context menu and window list |
+| ![System Settings](docs/media/settings.png) | ![Vertical dock](docs/media/vertical.png) |
+| System Settings | Dock on the left edge |
 
-Küçültme animasyonu ve büyütme dalgası hareketli:
+The minimize animation and the magnification wave in motion:
 
-![Genie ve büyütme](docs/media/demo.gif)
+![Genie and magnification](docs/media/demo.gif)
 
 -->
 
-## Şu an çalışanlar
+## What works today
 
-**Dock** — macOS'un kosinüs büyütme dalgası, sürükle-bırak yeniden
-sıralama, bağlam menüsü, tooltip, zıplama animasyonu, çalışan
-göstergeleri, çöp kutusu. Dört ekran kenarında da çalışır.
+**Dock** — macOS's cosine magnification wave, drag-and-drop reordering,
+context menu, tooltips, bounce animation, running indicators, trash. It
+works on all four screen edges.
 
-**Ayarlar** — macOS System Settings düzeninde ayrı bir pencere:
-kendi çizdiğimiz trafik ışıkları, yuvarlak köşeler, gölge, kenar çubuğu.
-Masaüstü ve Dock paneli sekiz ayarı yönetir.
+**Settings** — a separate window laid out like macOS System Settings:
+our own traffic lights, rounded corners, shadow, sidebar. The Desktop &
+Dock panel manages eight settings.
 
-**Pencere yönetimi** — sağ tık menüsünde uygulamanın açık pencereleri
-başlıklarıyla listelenir, tıklayınca o pencereye geçilir. İkona tıklayınca
-uygulamanın tüm pencereleri öne gelir.
+**Window management** — the right-click menu lists the application's open
+windows with their titles; clicking one switches to that window. Clicking
+the icon brings all of the application's windows to the front.
 
-**Küçültme animasyonu** — Genie (magiclamp) efekti pencereyi uygulamanın
-kendi dock ikonuna doğru büzer. Bunun için KWin'e ikon konumları
-bildirilir; ayrıntısı aşağıda.
-
----
-
-## Yol haritası
-
-Sıralama kabaca öncelik sırasına göre.
-
-### Sonraki
-
-- **Üst bar** — şu an yalnızca saat var. Menü çubuğu, durum ikonları,
-  kontrol merkezi gerekiyor.
-- **Küçültülmüş pencere önizlemesi** — macOS küçültülen pencerenin
-  görüntüsünü gösterir; biz uygulama ikonunu gösteriyoruz. KWin'in
-  `ScreenShot2.CaptureWindow` metodu var ama ham piksel verisini dosya
-  tanıtıcısıyla döndürüyor, ayrı bir yardımcı gerekiyor.
-- **Ayarlar panelleri** — Görünüm, Duvar Kağıdı, Ekranlar panelleri
-  kenar çubuğunda duruyor ama içleri boş.
-
-### Sonra
-
-- **Launchpad** — şu an Apps ikonu Vicinae'yi açıyor, kendi
-  başlatıcımız olmalı.
-- **Uygulama tasarım sistemi** — `Aurora/Controls/` altında dokuz kontrol
-  var (slider, toggle, popup, checkbox…). Finder, Terminal gibi
-  uygulamalar için genişletilmeli.
-- **Bildirim merkezi** ve **Spotlight benzeri arama**.
-
-### Bilinen kısıtlar
-
-- **Çalışan uygulama tespiti** süreç listesine bakar; penceresi olmayan
-  arka plan servisleri bazen görünebilir. `wlr-foreign-toplevel`
-  KWin'de desteklenmediği için doğrudan pencere listesi alınamıyor.
-- **Bellek tabanı ~110 MB** — Qt/Mesa GPU bağlamı. Qt'den ayrılmadan
-  düşürülemiyor. İleride eklenecek uygulamalar aynı süreçte çalışacağı
-  için bu maliyet bir kez ödenir.
-- **Çoklu monitör** denenmedi.
+**Minimize animation** — the Genie (magiclamp) effect shrinks the window
+toward the application's own dock icon. This requires reporting icon
+positions to KWin; details below.
 
 ---
 
-## Dizin yapısı
+## Roadmap
+
+Roughly ordered by priority.
+
+### Next
+
+- **Top bar** — currently only a clock. A menu bar, status icons and a
+  control center are needed.
+- **Minimized window preview** — macOS shows an image of the minimized
+  window; we show the application icon. KWin has a
+  `ScreenShot2.CaptureWindow` method, but it returns raw pixel data over
+  a file descriptor, so a separate helper is required.
+- **Settings panels** — the Appearance, Wallpaper and Displays panels are
+  present in the sidebar but empty.
+
+### Later
+
+- **Launchpad** — the Apps icon currently opens Vicinae; we should have
+  our own launcher.
+- **Application design system** — there are nine controls under
+  `Aurora/Controls/` (slider, toggle, popup, checkbox…). They need to be
+  extended for applications like Finder and Terminal.
+- **Notification center** and **Spotlight-like search**.
+
+### Known limitations
+
+- **Running application detection** looks at the process list; background
+  services without windows can sometimes show up. Since
+  `wlr-foreign-toplevel` is not supported in KWin, a direct window list
+  cannot be obtained.
+- **Memory baseline ~110 MB** — the Qt/Mesa GPU context. It cannot be
+  reduced without leaving Qt. Since applications added later will run in
+  the same process, this cost is paid once.
+- **Multiple monitors** have not been tested.
+
+---
+
+## Directory structure
 
 ```
 shell/
-  shell.qml              tam kabuk giriş noktası
-  dock-only.qml          yalnızca dock (mevcut masaüstü üzerinde)
-  Aurora/Design/         tasarım sistemi (Tokens, Config)
-  Aurora/Services/       veri katmanı (Apps, Settings, WindowFx, AuroraApps)
-  Aurora/Controls/       yeniden kullanılabilir kontroller
+  shell.qml              full shell entry point
+  dock-only.qml          dock only (on top of the existing desktop)
+  Aurora/Design/         design system (Tokens, Config)
+  Aurora/Services/       data layer (Apps, Settings, WindowFx, AuroraApps)
+  Aurora/Controls/       reusable controls
   modules/               Dock, TopBar, Wallpaper
   components/            ContextMenu, MenuPanel
-  apps/settings/         Sistem Ayarları uygulaması
-assets/icons/            dock ikonları (.desktop kimliğiyle adlandırılmış)
-assets/settings-icons/   ayarlar paneli ikonları (512px)
-assets/glyphs/           SF Symbols (tik, pencere)
-helper/                  Wayland yardımcı programı (küçültme hedefi)
-scripts/                 kurulum, çalıştırma ve geliştirme betikleri
+  apps/settings/         System Settings application
+assets/icons/            dock icons (named after the .desktop id)
+assets/settings-icons/   settings panel icons (512px)
+assets/glyphs/           SF Symbols (check mark, window)
+helper/                  Wayland helper program (minimize target)
+scripts/                 install, run and development scripts
 ```
 
 ---
 
-## Tasarım sistemi
+## Design system
 
-Tüm görsel değerler `shell/Aurora/Design/Tokens.qml` içindedir.
-QML dosyalarında ham renk veya ölçü **yazılmaz**; her değer buradan
-okunur. Bir token'ı değiştirmek tüm arayüze yansır.
+All visual values live in `shell/Aurora/Design/Tokens.qml`. Raw colors or
+measurements are **never written** in QML files; every value is read from
+here. Changing a token propagates through the whole interface.
 
-### Ölçüler
+### Measurements
 
-Dock ölçüleri Apple'ın yayımladığı referans görselden ölçülüp
-oranlanmıştır (referans: 110 px ikon):
+Dock measurements were taken from the reference image published by Apple
+and scaled proportionally (reference: 110 px icon):
 
-| Değer | Oran | Token |
+| Value | Ratio | Token |
 |---|---|---|
-| İkon boyutu | 1.00 | `dockIcon` = 50 |
-| İkonlar arası boşluk | 0.327 | `dockGap` = 16 |
-| İkon köşe yarıçapı | 0.236 | `dockIconRadius` |
-| Zemin köşe yarıçapı | 0.509 | `dockPlateRadius` |
-| Yatay kenar boşluğu | 0.291 | `dockPadding` = 14 |
-| Dikey kenar boşluğu | 0.309 | `dockPadY` = 15 |
+| Icon size | 1.00 | `dockIcon` = 50 |
+| Gap between icons | 0.327 | `dockGap` = 16 |
+| Icon corner radius | 0.236 | `dockIconRadius` |
+| Plate corner radius | 0.509 | `dockPlateRadius` |
+| Horizontal padding | 0.291 | `dockPadding` = 14 |
+| Vertical padding | 0.309 | `dockPadY` = 15 |
 
-Dikey boşluk üstte ve altta eşittir; gösterge noktası alt boşluğun
-içinde yer alır, ek yükseklik istemez.
+The vertical padding is equal at the top and the bottom; the indicator
+dot sits inside the bottom padding and does not require extra height.
 
-### Hareket
+### Motion
 
-Büyütme eğrisi kosinüs tabanlıdır: `(1 - cos θ) / 2`. Bu, macOS'un
-tersine mühendislikle çıkarılmış eğrisidir; doğrusal ölçekleme veya
-`smoothstep` aynı hissi vermez.
+The magnification curve is cosine-based: `(1 - cos θ) / 2`. This is the
+curve reverse-engineered from macOS; linear scaling or `smoothstep` does
+not give the same feel.
 
-`dockCurve` üssü eteklerin ne kadar düz kalacağını belirler. Düşük
-değerlerde komşu ikonlar erken tepki verir, yüksek değerlerde yalnızca
-imlecin altındaki ikon büyür.
+The `dockCurve` exponent determines how flat the skirts stay. At low
+values neighboring icons react early; at high values only the icon under
+the cursor grows.
 
-### Renk
+### Color
 
-Açık ve koyu tema aynı token adlarını paylaşır; `Tokens.dark`
-değiştirildiğinde tüm arayüz geçiş yapar. Cam yüzeyler yarı saydamdır
-ve KWin'in blur efektiyle birlikte çalışacak şekilde ayarlanmıştır —
-blur kapalıysa daha opak görünürler.
+The light and dark themes share the same token names; changing
+`Tokens.dark` switches the entire interface. Glass surfaces are
+semi-transparent and are tuned to work together with KWin's blur effect —
+they look more opaque when blur is off.
 
 ---
 
-## Platform kısıtları ve çözümleri
+## Platform constraints and workarounds
 
-Bu bölüm, geliştirme sırasında karşılaşılan ve kodun biçimini
-belirleyen kısıtları kaydeder. Buradaki kararlar keyfi değildir;
-değiştirmeden önce nedenini okuyun.
+This section records the constraints encountered during development that
+shaped the code. The decisions here are not arbitrary; read the reasoning
+before changing them.
 
-### KWin `wlr-foreign-toplevel-management` desteklemiyor
+### KWin does not support `wlr-foreign-toplevel-management`
 
-`ToplevelManager.toplevels` her zaman boştur — bu protokol wlroots'a
-özgüdür, KDE'de yoktur. Bu yüzden:
+`ToplevelManager.toplevels` is always empty — this protocol is specific
+to wlroots and does not exist in KDE. Because of this:
 
-- **Çalışan uygulama tespiti** süreç listesinden yapılır (`ps`).
-  Pencere sahipliği bilinmediğinden arka plan servisleri de görünebilir.
-- **Pencere işlemleri** (odakla, kapat, gizle) KWin'e geçici bir
-  script yüklenerek yapılır. Süreç öldürmek (`pkill`) kullanılamaz:
-  `.desktop` dosyasındaki `Exec` adı çoğu zaman gerçek süreç adıyla
-  eşleşmez, kalıp genişler ve başka uygulamaları da kapatır.
+- **Running application detection** is done from the process list (`ps`).
+  Since window ownership is unknown, background services can also appear.
+- **Window operations** (focus, close, hide) are done by loading a
+  temporary script into KWin. Killing processes (`pkill`) cannot be used:
+  the `Exec` name in the `.desktop` file often does not match the real
+  process name, the pattern expands and other applications get closed too.
 
-Süreç adı eşleştirmesi dört yolla denenir: tam ad, `ps` tarafından
-15 karaktere kesilmiş hal, ilk parça (`helium-browser` → `helium`),
-ve `.desktop` kimliğinin son parçası (`org.kde.konsole` → `konsole`).
+Process name matching is attempted in four ways: the full name, the form
+truncated to 15 characters by `ps`, the first segment
+(`helium-browser` → `helium`), and the last segment of the `.desktop` id
+(`org.kde.konsole` → `konsole`).
 
-### KWin küçültme animasyonunun hedefini bilmiyor
+### KWin does not know the target of the minimize animation
 
-Genie (magiclamp) efekti pencereyi `Window.iconGeometry`'ye doğru büzer.
-Bu değer salt okunur ve yalnızca `org_kde_plasma_window_management`
-protokolünden doldurulur. Hedef yoksa efekt imleç konumuna gider.
+The Genie (magiclamp) effect shrinks the window toward
+`Window.iconGeometry`. This value is read-only and is only filled in from
+the `org_kde_plasma_window_management` protocol. Without a target, the
+effect goes to the cursor position.
 
-Protokol Wayland registry'sinde **görünmez** — KWin onu bir global filtre
-ile gizler. `wayland-info` çıktısında olmaması "derlenmemiş" izlenimi
-verir, oysa açılması mümkündür: uygulamanın `.desktop` dosyasına
+The protocol is **invisible** in the Wayland registry — KWin hides it
+behind a global filter. Its absence from `wayland-info` output gives the
+impression that it was "not compiled in", but it can in fact be enabled:
+add the key
 
 ```
 X-KDE-Wayland-Interfaces=org_kde_plasma_window_management
 ```
 
-anahtarı eklenip `kbuildsycoca6` çalıştırılır. `Exec` yolu ikilinin
-gerçek (canonical) yolu olmalıdır.
+to the application's `.desktop` file and run `kbuildsycoca6`. The `Exec`
+path must be the real (canonical) path of the binary.
 
-İki incelik daha: `set_minimized_geometry` KWin'in tanıdığı bir yüzey
-ister (yardımcı kendi layer-shell yüzeyini açar), ve yüzey kapanınca
-KWin geometriyi düşürür (süreç açık kalmalı).
+Two more subtleties: `set_minimized_geometry` requires a surface that
+KWin recognizes (the helper opens its own layer-shell surface), and KWin
+drops the geometry when the surface closes (the process must stay
+running).
 
-`helper/README.md` derleme ve kurulum ayrıntılarını içerir.
+`helper/README.md` covers the build and installation details.
 
-### Quickshell'in `DesktopEntries` API'si boş dönüyor
+### Quickshell's `DesktopEntries` API returns empty
 
-Kullanılan pakette (`noctalia-qs`) bu API çalışmıyor. Uygulama
-listesi `.desktop` dosyaları doğrudan taranarak oluşturulur.
+This API does not work in the package used (`noctalia-qs`). The
+application list is built by scanning `.desktop` files directly.
 
-### `Region` yalnızca dikdörtgen ve elips destekliyor
+### `Region` only supports rectangles and ellipses
 
-Blur bölgesi için yuvarlatılmış dikdörtgen yoktur. İki dikdörtgen
-(yatay + dikey gövde) ve dört köşe elipsi birleştirilerek kurulur.
-Düz bir dikdörtgen kullanılırsa alt köşelerde kare blur taşması
-görünür.
+There is no rounded rectangle for the blur region. It is built by
+combining two rectangles (horizontal + vertical body) and four corner
+ellipses. If a plain rectangle is used, square blur spill is visible at
+the bottom corners.
 
-### QML tuzakları
+### QML pitfalls
 
-- `scale` ve `transform` birlikte tanımlanırsa `scale` yok sayılır.
-  Her ikisi de gerekiyorsa tek bir `transform` listesinde verilmelidir.
-- `Behavior` bir `readonly property` üzerine konulamaz.
-- Bir bileşen kendi içinde örneklenemez; bu yüzden `ContextMenu` ile
-  `MenuPanel` ayrı dosyalardadır (alt menü aynı paneli ikinci kez
-  kullanır).
-- `Process` nesnelerinin `command` bağlaması, nesne kurulurken diğer
-  özellikleri henüz göremeyebilir; `Component.onCompleted` içinde
-  açıkça atanır.
-- JS nesnelerindeki değişiklik QML'e bildirilmez. `entries`,
-  `localIcons` gibi sözlükler için ayrı bir sayaç (`revision`)
-  tutulur ve bağlamalar onu okur.
-- `native` ayrılmış bir kelimedir, özellik adı olarak kullanılamaz.
+- If `scale` and `transform` are defined together, `scale` is ignored.
+  If both are needed, they must be given in a single `transform` list.
+- `Behavior` cannot be placed on a `readonly property`.
+- A component cannot be instantiated inside itself; this is why
+  `ContextMenu` and `MenuPanel` are in separate files (the submenu uses
+  the same panel a second time).
+- The `command` binding of `Process` objects may not yet see the object's
+  other properties while it is being constructed; it is assigned
+  explicitly inside `Component.onCompleted`.
+- Changes to JS objects are not reported to QML. For dictionaries such as
+  `entries` and `localIcons`, a separate counter (`revision`) is kept and
+  bindings read that.
+- `native` is a reserved word and cannot be used as a property name.
 
-### Yerleşim hesabı
+### Layout computation
 
-Dock yerleşimi tek geçişte hesaplanır ve `layout` içinde önbelleğe
-alınır. Boyut ve konum ayrı kaynaklardan okunursa (biri ham indeks,
-diğeri sıralanmış indeks) ikonlar üst üste biner.
+The dock layout is computed in a single pass and cached in `layout`. If
+size and position are read from separate sources (one from the raw index,
+the other from the sorted index), icons overlap.
 
-İki indeksleme vardır ve karıştırılmamalıdır:
+There are two indexes and they must not be mixed up:
 
-- **ham indeks** — ikonun modeldeki yeri; *boyutu* buradan okunur
-- **sıralanmış indeks** (`order(i)`) — ikonun görsel yuvası;
-  *konumu* buradan okunur
+- **raw index** — the icon's place in the model; its *size* is read from
+  this one
+- **sorted index** (`order(i)`) — the icon's visual slot; its *position*
+  is read from this one
 
-Sürükleme sırasında takas eşikleri sabit dinlenme konumlarından
-alınır. `centerOf` gibi canlı değerlere bağlanırsa `dropIndex` kendi
-kendini besler ve hızlı harekette ikonlar aynı yuvaya düşer.
+During dragging, the swap thresholds are taken from the fixed resting
+positions. If they are bound to live values such as `centerOf`,
+`dropIndex` feeds itself and icons land in the same slot during fast
+movement.
 
-### Performans
+### Performance
 
-Bellek kullanımı ~140 MB (PSS), boşta CPU %0.3. Bunun ~110 MB'ı
-Qt/Mesa'nın GPU bağlamıdır — uygulama kodunun payı ~20 MB'dır.
-İkonları küçültmek bu tabanı değiştirmez; ölçülerek doğrulanmıştır.
+Memory usage is ~140 MB (PSS), idle CPU 0.3%. About ~110 MB of that is
+Qt/Mesa's GPU context — the application code's share is ~20 MB. Shrinking
+the icons does not change this baseline; this has been verified by
+measurement.
 
-Süreç taraması boştayken 1500 ms, bir uygulama açılır veya
-kapanırken 180 ms aralıkla yapılır. Tarama sonucu `Process.onExited`
-içinde hemen uygulanır; bir sonraki tura bırakılırsa tepki süresi
-iki katına çıkar.
+The process scan runs at 1500 ms intervals when idle, and at 180 ms
+intervals while an application is opening or closing. The scan result is
+applied immediately inside `Process.onExited`; if it is deferred to the
+next round, the response time doubles.
 
 ---
 
-## Kalıcı ayarlar
+## Persistent settings
 
 `~/.config/aurora/dock.json`
 
 ```json
 {
-  "removed": {},   // dock'tan kaldırılan uygulamalar
-  "order":   [],   // kullanıcının belirlediği sıra
-  "extra":   []    // sabit listede olmayıp eklenen uygulamalar
+  "removed": {},   // applications removed from the dock
+  "order":   [],   // the order chosen by the user
+  "extra":   []    // applications added that are not in the default list
 }
 ```
 
-Oturum açılışında başlatma ayrı çalışır: `~/.config/autostart` altına
-uygulamanın `.desktop` dosyası kopyalanır.
+Launching at login works separately: the application's `.desktop` file is
+copied under `~/.config/autostart`.
 
 ---
 
-## İkonlar
+## Icons
 
-`assets/icons/` altındaki dosyalar sistem temasından önce gelir.
-Dosya adı `.desktop` kimliğiyle eşleşmelidir:
+Files under `assets/icons/` take precedence over the system theme. The
+file name must match the `.desktop` id:
 
 ```
 org.kde.konsole.png      Terminal
-aurora.trash.png         Çöp (boş)
-aurora.trash-full.png    Çöp (dolu)
-_blank.png               tema ikonlarının oturduğu boş macOS karesi
+aurora.trash.png         Trash (empty)
+aurora.trash-full.png    Trash (full)
+_blank.png               empty macOS square that theme icons are placed into
 ```
 
-İkonlar 256 px'e ölçeklenmiştir; dock en fazla 93 px gösterir.
+Icons are scaled to 256 px; the dock displays at most 93 px.
 
-macOS formatındaki ikonlar kendi squircle şekilleriyle gelir ve
-doğrudan çizilir. Sistem temasından gelen ikonlar `_blank.png`
-karesinin içine oturtulur, böylece dock boyunca görünüm tutarlı kalır.
+Icons in macOS format come with their own squircle shapes and are drawn
+directly. Icons coming from the system theme are placed inside the
+`_blank.png` square, so the appearance stays consistent across the dock.
 
 ---
 
-## Lisans
+## License
 
-**Tüm hakları saklıdır.** Aurora ücretsiz kullanılabilir ancak yeniden
-dağıtım, değiştirme ve ticari kullanım izne tabidir. Ayrıntılar için
-`LICENSE` dosyasına bakın.
+**All rights reserved.** Aurora can be used free of charge, but
+redistribution, modification and commercial use are subject to
+permission. See the `LICENSE` file for details.
 
-Kaynak kod pakette bulunur çünkü QML yorumlanan bir dildir ve yazılımın
-çalışması için gereklidir. Görünür olması kullanım koşullarını
-değiştirmez.
+The source code is present in the package because QML is an interpreted
+language and it is required for the software to run. Its visibility does
+not change the terms of use.
 
-**Varlıklar ayrıca kapsam dışıdır.** `assets/` altındaki ikonların telif
-hakkı Apple Inc.'e aittir.
+**Assets are also out of scope.** The copyright of the icons under
+`assets/` belongs to Apple Inc.
 
-SF Pro yazı tipi pakete **dahil değildir**. Sisteminizde kuruluysa Aurora
-onu kullanır, değilse açık lisanslı Inter'e düşer (`Tokens.qml` içinde
-`hasSF`).
+The SF Pro font is **not included** in the package. If it is installed on
+your system Aurora uses it, otherwise it falls back to the openly
+licensed Inter (`hasSF` in `Tokens.qml`).
 
-Aurora, Apple Inc. ile ilişkili değildir.
+Aurora is not affiliated with Apple Inc.

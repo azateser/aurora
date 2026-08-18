@@ -280,7 +280,7 @@ QtObject {
 
     readonly property var trailingModel: [{
         id:   "aurora.trash",
-        name: "Çöp",
+        name: "Trash",
         icon: trashFull
               ? iconFor("aurora.trash-full", "user-trash-full")
               : iconFor("aurora.trash", "user-trash"),
@@ -507,7 +507,7 @@ QtObject {
                     root.savedOrder = j.order   || []
                     root.extraPins  = j.extra   || []
                     root.pinRevision++
-                } catch (e) { /* bozuk dosya: varsayılanlarla devam */ }
+                } catch (e) { /* corrupt file: continue with defaults */ }
             }
         }
     }

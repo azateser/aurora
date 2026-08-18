@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Nested KWin oturumu İÇİNDE çalışan başlatıcı + hot reload izleyicisi.
-# Doğrudan çağırma — dev.sh bunu kullanır.
+# Launcher + hot-reload watcher that runs INSIDE the nested KWin session.
+# Don't call directly - dev.sh uses this.
 #
-# Neden ayrı dosya: kwin_wayland, `--` sonrası komuta argüman
-# aktarırken güvenilir değil. Argümansız tek bir script vererek
-# bu sorunu tamamen atlıyoruz.
+# Why a separate file: kwin_wayland is unreliable when passing arguments
+# to the command after `--`. Handing it a single argument-less script
+# sidesteps the problem entirely.
 #
 # Neden kendi izleyicimiz: bu quickshell paketinde otomatik dosya
-# izleme çalışmıyor ve --watch gibi bir bayrak yok.
+# watching doesn't work and there is no --watch style flag.
 
 DIR="$AURORA_SHELL_DIR"
 PID=""
@@ -17,13 +17,13 @@ fingerprint() {
         | sort | xargs stat -c '%n %Y' 2>/dev/null | cksum
 }
 
-# Bu oturuma ait tüm quickshell süreçlerini kapatır. Eski kopyalar
-# birikirse ekranda birden fazla dock görünür.
+# Kills every quickshell process from this session. If old copies pile up
+# you end up with more than one dock on screen.
 kill_all() {
     for p in $(pgrep -f "quickshell --path $DIR" 2>/dev/null); do
         kill "$p" 2>/dev/null
     done
-    # Ölmelerini bekle
+    # Wait for them to exit
     for _ in 1 2 3 4 5 6 7 8 9 10; do
         pgrep -f "quickshell --path $DIR" >/dev/null 2>&1 || break
         sleep 0.1
@@ -51,12 +51,12 @@ while true; do
     NOW=$(fingerprint)
     if [[ "$NOW" != "$LAST" ]]; then
         LAST="$NOW"
-        echo ">>> değişiklik algılandı, yeniden yükleniyor..."
+        echo ">>> change detected, reloading..."
         start
         continue
     fi
 
-    # Çöktüyse yeniden başlat (yalnızca gerçekten ölmüşse)
+    # Restart if it crashed (only when it really died)
     if [[ -n "$PID" ]] && ! kill -0 "$PID" 2>/dev/null; then
         sleep 0.5
         start

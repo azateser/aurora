@@ -1,33 +1,34 @@
-# Görseller
+# Images
 
-README'de kullanılan ekran görüntüleri ve demo videosu.
+Screenshots and the demo video used in the README.
 
-## Gerekli dosyalar
+## Required files
 
-| Dosya | İçerik |
+| File | Content |
 |---|---|
-| `dock.png` | Üstteki ana görsel — dock, tercihen duvar kağıdı üzerinde |
-| `magnify.png` | Fare bir ikonun üzerindeyken büyütme dalgası |
-| `menu.png` | Sağ tık menüsü açık, pencere listesi görünür |
-| `settings.png` | Sistem Ayarları penceresi, Masaüstü ve Dock paneli |
-| `vertical.png` | Dock sol kenarda |
-| `demo.gif` | Küçültme (Genie) ve büyütme dalgası hareketli |
+| `dock.png` | The main image at the top — the dock, preferably over a wallpaper |
+| `magnify.png` | The magnification wave with the mouse over an icon |
+| `menu.png` | Right-click menu open, window list visible |
+| `settings.png` | System Settings window, Desktop & Dock panel |
+| `vertical.png` | Dock on the left edge |
+| `demo.gif` | Minimize (Genie) and the magnification wave in motion |
 
-## Alma
+## Capturing
 
-Ekran görüntüsü:
-
-```
-spectacle -b -r -o docs/media/dock.png     # bölge seç
-spectacle -b -a -o docs/media/settings.png # etkin pencere
-```
-
-Video kaydı (Spectacle'ın kayıt kipi ya da OBS), sonra GIF'e çevirme:
+Screenshot:
 
 ```
-ffmpeg -i kayit.mp4 -vf "fps=20,scale=900:-1:flags=lanczos,\
+spectacle -b -r -o docs/media/dock.png     # select a region
+spectacle -b -a -o docs/media/settings.png # active window
+```
+
+Screen recording (Spectacle's recording mode or OBS), then converting to
+GIF:
+
+```
+ffmpeg -i recording.mp4 -vf "fps=20,scale=900:-1:flags=lanczos,\
 split[a][b];[a]palettegen[p];[b][p]paletteuse" \
   -loop 0 docs/media/demo.gif
 ```
 
-GIF'i 8 MB altında tutun; gerekirse `fps` ve `scale` değerlerini düşürün.
+Keep the GIF under 8 MB; lower the `fps` and `scale` values if needed.

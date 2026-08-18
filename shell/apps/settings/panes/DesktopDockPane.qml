@@ -46,7 +46,7 @@ Flickable {
                     spacing: Tokens.space.sm
 
                     Text {
-                        text: "Boyut"
+                        text: "Size"
                         color: Tokens.color.text
                         font {
                             family:    Tokens.font.pick(Tokens.font.body)
@@ -69,7 +69,7 @@ Flickable {
 
                         Text {
                             id: minLabel
-                            text: "Küçük"
+                            text: "Small"
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -79,7 +79,7 @@ Flickable {
                         }
                         Text {
                             anchors.right: parent.right
-                            text: "Büyük"
+                            text: "Large"
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -95,7 +95,7 @@ Flickable {
                     spacing: Tokens.space.sm
 
                     Text {
-                        text: "Büyütme"
+                        text: "Magnification"
                         color: Tokens.color.text
                         font {
                             family:    Tokens.font.pick(Tokens.font.body)
@@ -126,7 +126,7 @@ Flickable {
 
                         Text {
                             id: offLabel
-                            text: "Kapalı"
+                            text: "Off"
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -136,7 +136,7 @@ Flickable {
                         }
                         Text {
                             x: offLabel.width + Tokens.space.sm
-                            text: "Küçük"
+                            text: "Small"
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -146,7 +146,7 @@ Flickable {
                         }
                         Text {
                             anchors.right: parent.right
-                            text: "Büyük"
+                            text: "Large"
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -164,12 +164,12 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Ekrandaki dock konumu"
+                label: "Position on screen"
 
                 AuroraPopup {
                     overlay: root.overlay
                     readonly property var keys: ["left", "bottom", "right", "top"]
-                    options: ["Solda", "Altta", "Sağda", "Üstte"]
+                    options: ["Left", "Bottom", "Right", "Top"]
                     current: Math.max(0, keys.indexOf(Settings.dockEdge))
                     onPicked: i => Settings.dockEdge = keys[i]
                 }
@@ -177,12 +177,12 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Küçültme animasyonu"
+                label: "Minimize windows using"
 
                 AuroraPopup {
                     overlay: root.overlay
                     readonly property var keys: ["genie", "scale", "squash"]
-                    options: ["Cin Etkisi", "Ölçekle", "Ezme"]
+                    options: ["Genie Effect", "Scale Effect", "Squash Effect"]
                     current: Math.max(0, keys.indexOf(Settings.minimizeFx))
                     onPicked: i => Settings.minimizeFx = keys[i]
                 }
@@ -190,13 +190,13 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Başlık çubuğuna çift tıklama"
+                label: "Double-click title bar to"
 
                 AuroraPopup {
                     overlay: root.overlay
                     readonly property var keys:
                         ["Maximize", "Minimize", "Shade", "Nothing"]
-                    options: ["Tam Ekran", "Küçült", "Gölgele", "Hiçbir Şey"]
+                    options: ["Zoom", "Minimize", "Shade", "Do Nothing"]
                     current: Math.max(0, keys.indexOf(Settings.titleDblClick))
                     onPicked: i => Settings.titleDblClick = keys[i]
                 }
@@ -204,7 +204,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Pencereleri uygulama simgesine küçült"
+                label: "Minimize windows into application icon"
 
                 AuroraToggle {
                     checked: Settings.minToIcon
@@ -214,7 +214,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Dock'u otomatik gizle ve göster"
+                label: "Automatically hide and show the Dock"
 
                 AuroraToggle {
                     checked: Settings.autoHide
@@ -224,7 +224,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Uygulama açılışını canlandır"
+                label: "Animate opening applications"
 
                 AuroraToggle {
                     checked: Settings.bounceOnOpen
@@ -234,7 +234,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Açık uygulamalar için göstergeler"
+                label: "Show indicators for open applications"
 
                 AuroraToggle {
                     checked: Settings.showDots
@@ -244,7 +244,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Son kullanılan uygulamaları göster"
+                label: "Show suggested and recent apps in Dock"
                 showSeparator: false
 
                 AuroraToggle {

@@ -1,16 +1,16 @@
 # aurora-minimize-target
 
-Dock ikon konumlarini KWin'e bildirir; Genie (magiclamp) kucultme
-animasyonunun dogru ikona gitmesini saglar.
+Reports dock icon positions to KWin so the Genie (magiclamp) minimize
+animation targets the correct icon.
 
-## Neden gerekli
+## Why it is needed
 
-KWin'in `Window.iconGeometry`'si salt okunur ve yalnizca
-`org_kde_plasma_window_management` protokolunden doldurulur. Bu protokol
-Wayland registry'sinde gizlidir; `.desktop` dosyasindaki
-`X-KDE-Wayland-Interfaces` anahtariyla acilir.
+KWin's `Window.iconGeometry` is read-only and is only filled in from the
+`org_kde_plasma_window_management` protocol. That protocol is hidden in
+the Wayland registry; it is enabled with the `X-KDE-Wayland-Interfaces`
+key in the `.desktop` file.
 
-## Derleme
+## Build
 
     wayland-scanner client-header plasma-window-management.xml \
         plasma-window-management-client-protocol.h
@@ -31,21 +31,21 @@ Wayland registry'sinde gizlidir; `.desktop` dosyasindaki
         plasma-window-management-protocol.c wlr-layer-shell-protocol.c \
         xdg-shell-protocol.c $(pkg-config --cflags --libs wayland-client)
 
-## Izin
+## Permission
 
 `~/.local/share/applications/aurora-minimize-target.desktop`:
 
     [Desktop Entry]
     Type=Application
     Name=Aurora Minimize Target
-    Exec=<ikilinin tam yolu>
+    Exec=<full path to the binary>
     NoDisplay=true
     X-KDE-Wayland-Interfaces=org_kde_plasma_window_management
 
-Sonrasinda `kbuildsycoca6` calistirin. Exec yolu ikilinin gercek
-(canonical) yolu olmali; sembolik bag veya sarmalayici betik eslesmez.
+Then run `kbuildsycoca6`. The Exec path must be the real (canonical) path
+of the binary; a symlink or a wrapper script will not match.
 
-## Kullanim
+## Usage
 
-stdin'den satir okur:  `<uuid> <x> <y> <genislik> <yukseklik>`
-Surec acik kalmali; kapaninca KWin geometriyi dusurur.
+Reads lines from stdin:  `<uuid> <x> <y> <width> <height>`
+The process must stay running; when it exits KWin drops the geometry.

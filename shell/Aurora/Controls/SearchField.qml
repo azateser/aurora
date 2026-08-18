@@ -5,7 +5,7 @@ Rectangle {
     id: root
 
     property alias text: input.text
-    property string placeholder: "Ara"
+    property string placeholder: "Search"
 
     implicitHeight: Tokens.size.searchHeight
     radius: height / 2

@@ -36,7 +36,7 @@ FloatingWindow {
 
     visible: false
 
-    title: "Sistem Ayarları"
+    title: "System Settings"
     readonly property int bleed: Tokens.size.windowShadowBleed
 
     implicitWidth:  Tokens.size.setWindowW + bleed * 2
@@ -47,11 +47,11 @@ FloatingWindow {
     color: "transparent"
 
     readonly property var sections: [
-        [ { id: "desktop-dock", name: "Masaüstü ve Dock", glyph: "dock", ready: true } ],
-        [ { id: "appearance", name: "Görünüm",      glyph: "look",  ready: false },
-          { id: "wallpaper",  name: "Duvar Kağıdı", glyph: "wall",  ready: false },
-          { id: "display",    name: "Ekranlar",     glyph: "disp",  ready: false } ],
-        [ { id: "general",    name: "Genel",        glyph: "gear",  ready: false } ]
+        [ { id: "desktop-dock", name: "Desktop & Dock", glyph: "dock", ready: true } ],
+        [ { id: "appearance", name: "Appearance",      glyph: "look",  ready: false },
+          { id: "wallpaper",  name: "Wallpaper", glyph: "wall",  ready: false },
+          { id: "display",    name: "Displays",     glyph: "disp",  ready: false } ],
+        [ { id: "general",    name: "General",        glyph: "gear",  ready: false } ]
     ]
 
     function paneTitle(id) {

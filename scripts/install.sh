@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aurora'yi kurar: yardimci programi derler, izinleri ve KWin kurallarini ayarlar.
+# Installs Aurora: builds the helper, sets permissions and KWin rules.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -8,7 +8,7 @@ mkdir -p "$APPS"
 
 say() { printf '  %s\n' "$1"; }
 
-echo "Aurora kurulumu"
+echo "Installing Aurora"
 echo
 
 # --- bagimliliklar -----------------------------------------------------
@@ -16,11 +16,11 @@ missing=()
 command -v quickshell >/dev/null 2>&1 || missing+=("quickshell (noctalia-qs)")
 command -v qdbus6     >/dev/null 2>&1 || missing+=("qt6-tools (qdbus6)")
 if [ ${#missing[@]} -gt 0 ]; then
-  echo "Eksik bagimliliklar:"
+  echo "Missing dependencies:"
   printf '  - %s\n' "${missing[@]}"
   exit 1
 fi
-say "bagimliliklar tamam"
+say "dependencies ok"
 
 # --- yardimci program --------------------------------------------------
 # Genie kucultme animasyonunun dock ikonuna gitmesini saglar. Zorunlu degil.
@@ -43,12 +43,12 @@ if command -v gcc >/dev/null 2>&1 && command -v wayland-scanner >/dev/null 2>&1 
       gcc -O2 -o aurora-minimize-target aurora-minimize-target.c \
         plasma-window-management-protocol.c wlr-layer-shell-protocol.c \
         xdg-shell-protocol.c $(pkg-config --cflags --libs wayland-client)
-    ) >/dev/null 2>&1 && say "yardimci derlendi" || say "yardimci derlenemedi (atlandi)"
+    ) >/dev/null 2>&1 && say "helper built" || say "helper build failed (skipped)"
   else
-    say "xdg-shell.xml bulunamadi, yardimci atlandi"
+    say "xdg-shell.xml not found, helper skipped"
   fi
 else
-  say "gcc/wayland-scanner yok, yardimci atlandi"
+  say "gcc/wayland-scanner missing, helper skipped"
 fi
 
 # --- Wayland protokol izni ---------------------------------------------
@@ -64,34 +64,34 @@ Exec=$HELPER
 NoDisplay=true
 X-KDE-Wayland-Interfaces=org_kde_plasma_window_management
 DESKTOP
-  say "protokol izni yazildi"
+  say "protocol permission written"
 fi
 
 # --- ayarlar uygulamasi -------------------------------------------------
 cat > "$APPS/aurora-settings.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Sistem Ayarları
-Comment=Aurora sistem ayarları
+Name=System Settings
+Comment=Aurora system settings
 Exec=systemsettings
 Icon=$ROOT/assets/icons/aurora-settings.png
 Terminal=false
 Categories=Settings;DesktopSettings;
 DESKTOP
-say "ayarlar girdisi yazildi"
+say "settings entry written"
 
 command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 >/dev/null 2>&1 || true
 
 # --- KWin pencere kurali -------------------------------------------------
-"$ROOT/scripts/install-rules.sh" >/dev/null 2>&1 && say "KWin kurali kuruldu" || true
+"$ROOT/scripts/install-rules.sh" >/dev/null 2>&1 && say "KWin rule installed" || true
 
 # --- SF Pro yazi tipi ----------------------------------------------------
 # Apple'in lisansi Linux'ta dagitima izin vermedigi icin pakete dahil
 # degildir; kuruluysa kullanilir, degilse Inter'e dusulur.
 if fc-list 2>/dev/null | grep -i 'SF Pro Text' >/dev/null; then
-  say "SF Pro bulundu"
+  say "SF Pro found"
 else
-  say "SF Pro yok, Inter kullanilacak (istege bagli: scripts/install-font.sh)"
+  say "SF Pro not found, using Inter (optional: scripts/install-font.sh)"
 fi
 
 # --- otomatik baslatma ---------------------------------------------------
@@ -105,7 +105,7 @@ Icon=$ROOT/assets/icons/aurora-settings.png
 Terminal=false
 X-KDE-autostart-phase=2
 DESKTOP
-say "her acilista baslayacak"
+say "will start on login"
 
 # --- Plasma panelini gizle -----------------------------------------------
 # Aurora'nin docku ile cakismamasi icin. Geri almak:
@@ -115,10 +115,10 @@ if command -v qdbus6 >/dev/null 2>&1 && pgrep -x plasmashell >/dev/null 2>&1; th
     for (var i = 0; i < panelIds.length; i++) {
       var p = panelById(panelIds[i]);
       if (p) p.hiding = "autohide";
-    }' >/dev/null 2>&1 && say "Plasma paneli gizlendi" || true
+    }' >/dev/null 2>&1 && say "Plasma panel hidden" || true
 fi
 
 echo
-echo "Kurulum tamam."
-echo "  Simdi baslat : $ROOT/scripts/dock.sh"
-echo "  Kaldirmak icin: $ROOT/scripts/uninstall.sh"
+echo "Done."
+echo "  Start now  : $ROOT/scripts/dock.sh"
+echo "  Uninstall  : $ROOT/scripts/uninstall.sh"

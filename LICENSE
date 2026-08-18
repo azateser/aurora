@@ -1,42 +1,45 @@
-Aurora — Son Kullanıcı Lisans Sözleşmesi
-Telif Hakkı (c) 2026 Azat. Tüm hakları saklıdır.
+Aurora — End User License Agreement
+Copyright (c) 2026 Azat. All rights reserved.
 
-1. İZİN VERİLENLER
+1. PERMITTED USE
 
-   Bu yazılımı kişisel veya kurumsal cihazlarınızda ücretsiz olarak
-   kurabilir ve kullanabilirsiniz.
+   You may install and use this software free of charge on your personal
+   or business devices.
 
-2. İZİN VERİLMEYENLER
+2. RESTRICTIONS
 
-   Aşağıdakiler için telif hakkı sahibinin yazılı izni gerekir:
+   The following require the prior written permission of the copyright
+   holder:
 
-   a) Yazılımı veya herhangi bir parçasını yeniden dağıtmak, yayımlamak
-      veya üçüncü kişilere iletmek;
-   b) Yazılımı değiştirmek, uyarlamak veya ondan türev çalışma üretmek;
-   c) Yazılımı satmak, kiralamak, alt lisanslamak veya ticari bir ürünün
-      parçası olarak sunmak;
-   d) Kaynak kodunu veya bir bölümünü başka bir projede kullanmak.
+   a) Redistributing, publishing, or transferring the software or any
+      part of it to third parties;
+   b) Modifying, adapting, or creating derivative works from it;
+   c) Selling, renting, sublicensing, or bundling it as part of a
+      commercial product;
+   d) Using its source code, in whole or in part, in another project.
 
-   Yazılımın kaynak kodu, çalışması için gerekli olduğundan pakette yer
-   alır. Görünür olması yukarıdaki kısıtlamaları ortadan kaldırmaz.
+   The source code is included in the package because it is required for
+   the software to run. Its visibility does not waive the restrictions
+   above.
 
-3. VARLIKLAR
+3. ASSETS
 
-   assets/ dizinindeki ikon ve görseller Apple Inc.'in tasarımlarının
-   kopyalarıdır. Telif hakkı Apple'a aittir; bu lisans kapsamında
-   değildir ve yeniden dağıtım izni yoktur.
+   The icons and images under assets/ are reproductions of Apple Inc.
+   designs. They are copyright Apple Inc., are not covered by this
+   license, and may not be redistributed.
 
-   SF Pro yazı tipi pakete dahil değildir. Sisteminizde kuruluysa
-   kullanılır, değilse açık lisanslı Inter'e düşülür.
+   The SF Pro typeface is not included in this package. If installed on
+   your system it will be used; otherwise the openly licensed Inter is
+   used instead.
 
-4. GARANTİ YOKTUR
+4. NO WARRANTY
 
-   YAZILIM "OLDUĞU GİBİ" SUNULMAKTADIR. AÇIK VEYA ZIMNİ HİÇBİR GARANTİ
-   VERİLMEMEKTEDİR. TELİF HAKKI SAHİBİ, YAZILIMIN KULLANIMINDAN DOĞAN
-   HİÇBİR ZARARDAN SORUMLU TUTULAMAZ.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE
+   COPYRIGHT HOLDER SHALL NOT BE LIABLE FOR ANY DAMAGES ARISING FROM THE
+   USE OF THIS SOFTWARE.
 
-5. İLİŞKİ BEYANI
+5. DISCLAIMER
 
-   Aurora, Apple Inc. ile ilişkili, ortak veya onaylı değildir.
+   Aurora is not affiliated with, endorsed by, or sponsored by Apple Inc.
 
-İzin ve ticari kullanım için iletişim: ekip@eimzagroup.com
+For licensing and commercial use: ekip@eimzagroup.com

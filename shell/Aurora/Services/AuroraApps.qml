@@ -6,7 +6,7 @@ Singleton {
     id: root
 
     readonly property var registry: ({
-        "aurora-settings": { name: "Sistem Ayarları" }
+        "aurora-settings": { name: "System Settings" }
     })
 
     property var openFn: ({})

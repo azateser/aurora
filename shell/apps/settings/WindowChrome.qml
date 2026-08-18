@@ -20,7 +20,7 @@ Item {
       + "for (var i = 0; i < L.length; i++) {\n"
       + "  var w = L[i];\n"
       + "  if (!w || !w.caption) continue;\n"
-      + "  if (String(w.caption).indexOf('Sistem Ayar') < 0) continue;\n"
+      + "  if (String(w.caption).indexOf('System Settings') < 0) continue;\n"
       + "  w.noBorder = true;\n}"
 
     readonly property Process strip: Process {
