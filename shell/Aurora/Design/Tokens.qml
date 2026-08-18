@@ -128,6 +128,7 @@ QtObject {
         readonly property int  dockIconMax:    93
         readonly property real dockIconRadius:  0.2364
         readonly property real dockIconInset:   0.72
+        readonly property real dockMacIconScale: 1.22
         readonly property real dockPlateRadius: 0.5091
         readonly property int  dockPadding:    14   // yatay (sol/sağ)
         readonly property int  dockPadY:      15   // dikey (üst/alt), eşit

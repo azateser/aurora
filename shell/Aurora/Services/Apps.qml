@@ -15,12 +15,13 @@ QtObject {
         ["firefox", "chromium", "google-chrome", "org.kde.falkon"],
         ["thunderbird", "org.kde.kmail2", "evolution"],
         ["org.telegram.desktop", "signal-desktop", "discord"],
-        ["org.kde.konsole", "Alacritty", "alacritty", "kitty", "foot"],
-        ["org.kde.kate", "code", "code-oss", "zed", "org.gnome.TextEditor"],
+        ["com.mitchellh.ghostty", "org.kde.konsole", "Alacritty", "kitty", "foot"],
+        ["code", "org.kde.kate", "code-oss", "zed", "org.gnome.TextEditor"],
         ["org.kde.gwenview", "org.gnome.Loupe", "eog"],
         ["mpv", "vlc", "org.kde.haruna"],
         ["org.kde.elisa", "spotify", "rhythmbox"],
         ["org.kde.kcalc", "org.gnome.Calculator"],
+        ["cachyos-pi", "org.kde.discover", "gnome-software", "pamac-manager"],
         ["systemsettings", "org.gnome.Settings"]
     ]
 
@@ -69,6 +70,65 @@ QtObject {
     // ayrı bir sayaç tutulur.
     property int revision: 0
 
+    // Proje ikon klasörü sistem temasından önce gelir.
+    readonly property string iconDir:
+        Qt.resolvedUrl("../../../assets/icons/")
+
+    property var localIcons: ({})
+    property int iconRevision: 0
+
+    readonly property string iconPathFs:
+        iconDir.toString().replace("file://", "")
+
+    readonly property Process iconScan: Process {
+        // command bağlaması nesne kurulurken iconPathFs'i henüz
+        // göremiyordu; Component.onCompleted ile açıkça başlatılır.
+        command: ["sh", "-c", "true"]
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: line => {
+                const f = line.trim()
+                if (!f || f === "README.md") return
+                const id = f.replace(/\.(svg|png)$/i, "")
+                const m = root.localIcons
+                if (!m[id]) { m[id] = f; root.localIcons = m; root.iconRevision++ }
+            }
+        }
+    }
+
+    readonly property Component _iconInit: Component {
+        QtObject {
+            Component.onCompleted: {
+                root.iconScan.command = ["sh", "-c",
+                    "ls -1 " + root.iconPathFs + " 2>/dev/null"]
+                root.iconScan.running = true
+
+                root.cfgRead.command = ["sh", "-c",
+                    "cat \"$HOME/.config/aurora/dock.json\" 2>/dev/null; echo"]
+                root.cfgRead.running = true
+            }
+        }
+    }
+
+    property var _iconStarter: _iconInit.createObject(root)
+
+    // Tema ikonlarının oturacağı boş macOS karesi
+    readonly property string blankIcon: iconDir + "_blank.png"
+
+    // Verilen kimlik için ikon yolu: önce proje klasörü, sonra tema
+    function iconFor(id, themeName) {
+        iconRevision
+        if (localIcons[id]) return iconDir + localIcons[id]
+        return themeName ? Quickshell.iconPath(themeName, true) : ""
+    }
+
+    // Proje klasöründeki ikonlar macOS formatındadır (kendi squircle
+    // şekilleri var), bunlara kap uygulanmaz.
+    function hasLocalIcon(id) {
+        iconRevision
+        return localIcons[id] !== undefined
+    }
+
     function find(candidates) {
         for (const id of candidates)
             if (entries[id]) return entries[id]
@@ -95,20 +155,87 @@ QtObject {
         onTriggered: trashCheck.running = true
     }
 
+    // Dock'un başındaki Uygulamalar (Launchpad) girişi
+    readonly property var leadingModel: [{
+        id:   "aurora.apps",
+        name: "Uygulamalar",
+        icon: iconFor("aurora.apps", "applications-all"),
+        macIcon: hasLocalIcon("aurora.apps"),
+        // Şimdilik Vicinae (Spotlight benzeri); kendi Launchpad'imiz
+        // yazılınca burası değişecek.
+        exec: "vicinae toggle || qdbus6 org.kde.plasmashell /PlasmaShell "
+            + "org.kde.PlasmaShell.activateLauncherMenu",
+        cls:  "aurora.apps"
+    }]
+
     readonly property var pinnedModel: {
         revision; pinRevision
         const out = []
-        for (const c of pinned) {
+
+        // Sabit liste + kullanıcının sonradan eklediği uygulamalar
+        const groups = pinned.concat(extraPins.map(id => [id]))
+
+        for (const c of groups) {
             const e = find(c)
             if (!e) continue
             if (removed[e.id]) continue
             out.push({
                 id:   e.id,
                 name: e.name,
-                icon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
+                icon: iconFor(e.id, e.icon),
+                macIcon: hasLocalIcon(e.id),
                 exec: e.exec,
                 cls:  e.id
             })
+        }
+
+        // Kaydedilmiş kullanıcı sırası varsa uygula
+        if (savedOrder.length > 0) {
+            const pos = {}
+            savedOrder.forEach((id, i) => pos[id] = i)
+            out.sort((a, b) => {
+                const pa = pos[a.id] !== undefined ? pos[a.id] : 9999
+                const pb = pos[b.id] !== undefined ? pos[b.id] : 9999
+                return pa - pb
+            })
+        }
+        return out
+    }
+
+    // Dock sıralamayı değiştirdiğinde çağrılır
+    function saveOrder(ids) {
+        savedOrder = ids
+        saveConfig()
+    }
+
+    // Uygulamayı dock'a ekle (sabit listede yoksa)
+    function addToDock(id) {
+        if (!id || extraPins.indexOf(id) >= 0) return
+        const inPinned = pinned.some(g => g.indexOf(id) >= 0)
+        if (!inPinned) { extraPins = extraPins.concat([id]) }
+        const r = removed; delete r[id]; removed = r
+        pinRevision++
+        saveConfig()
+    }
+
+    // Çalışan ama sabitlenmemiş uygulamalar — ayırıcının solunda
+    // geçici olarak görünür, kapanınca kaybolur (macOS davranışı).
+    readonly property var runningModel: {
+        revision; runRevision; pinRevision
+        const pinnedIds = {}
+        for (const a of pinnedModel) pinnedIds[a.id] = true
+
+        const out = []
+        for (const id in entries) {
+            if (pinnedIds[id]) continue
+            const e = entries[id]
+            const item = {
+                id: e.id, name: e.name,
+                icon: iconFor(e.id, e.icon),
+                macIcon: hasLocalIcon(e.id),
+                exec: e.exec, cls: e.id, temporary: true
+            }
+            if (isRunning(item)) out.push(item)
         }
         return out
     }
@@ -117,14 +244,20 @@ QtObject {
     readonly property var trailingModel: [{
         id:   "aurora.trash",
         name: "Çöp",
-        icon: Quickshell.iconPath(trashFull ? "user-trash-full" : "user-trash", true),
+        icon: trashFull
+              ? iconFor("aurora.trash-full", "user-trash-full")
+              : iconFor("aurora.trash", "user-trash"),
+        macIcon: hasLocalIcon(trashFull ? "aurora.trash-full" : "aurora.trash"),
         exec: "xdg-open trash:///",
         cls:  "aurora.trash"
     }]
 
-    readonly property var model: pinnedModel.concat(trailingModel)
+    readonly property var model:
+        leadingModel.concat(pinnedModel).concat(runningModel)
+                    .concat(trailingModel)
 
-    readonly property int splitAt: pinnedModel.length
+    readonly property int splitAt:
+        leadingModel.length + pinnedModel.length + runningModel.length
 
     // ── Çalışan uygulamalar ──────────────────────────────────────
     // KWin, wlr-foreign-toplevel-management protokolünü desteklemiyor
@@ -132,43 +265,112 @@ QtObject {
     property var runningSet: ({})
     property int runRevision: 0
 
+    // Çalışan uygulamalar: yalnızca .desktop kimliği bilinen ve
+    // kullanıcı oturumunda başlatılmış süreçler sayılır. KWin
+    // wlr-foreign-toplevel desteklemediğinden pencere listesi
+    // alınamıyor; bu en yakın yaklaşım.
     readonly property Process runScan: Process {
         running: true
-        command: ["sh", "-c", "ps -eo comm= | sort -u"]
+        command: ["sh", "-c",
+                  "ps -u \"$USER\" -o comm= --no-headers | sort -u"]
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: line => {
                 const n = line.trim().toLowerCase()
-                if (!n) return
-                const s = root.runningSet
-                if (!s[n]) { s[n] = true; root.runningSet = s; root.runRevision++ }
+                if (n) root.pendingSet[n] = true
             }
         }
     }
 
+    // Tarama sonucu bir sonraki turda toplanır; ancak liste gerçekten
+    // değiştiyse revision artar. Aksi halde model her turda yeniden
+    // kurulur ve dock titrer.
+    property var pendingSet: ({})
+
     readonly property Timer runPoll: Timer {
-        interval: 700
+        interval: 1500
         running: true
         repeat: true
-        onTriggered: { root.runningSet = ({}); runScan.running = true }
+        onTriggered: {
+            const a = Object.keys(root.runningSet).sort().join(",")
+            const b = Object.keys(root.pendingSet).sort().join(",")
+            if (a !== b) {
+                root.runningSet = root.pendingSet
+                root.runRevision++
+            }
+            root.pendingSet = ({})
+            runScan.running = true
+        }
     }
 
     function isRunning(item) {
         runRevision
         if (!item || !item.exec) return false
 
-        // Exec'ten çalıştırılabilir dosya adını çıkar
         const bin = item.exec.split(" ")[0].split("/").pop().toLowerCase()
         if (runningSet[bin]) return true
 
         // ps comm alanı 15 karakterle kesilir
-        const short = bin.substring(0, 15)
-        return runningSet[short] === true
+        if (runningSet[bin.substring(0, 15)]) return true
+
+        // Süreç adı çoğu kez kısaltılır: helium-browser -> helium,
+        // code-oss -> code. İlk parça da denenir.
+        const stem = bin.split(/[-_.]/)[0]
+        if (stem.length >= 3 && runningSet[stem]) return true
+
+        // .desktop kimliğinin son parçası (org.kde.konsole -> konsole)
+        const tail = (item.id || "").toLowerCase().split(".").pop()
+        return tail.length >= 3 && runningSet[tail] === true
     }
 
     function firstWindow(item) { return null }
 
     readonly property Process launcher: Process {}
+
+    // ── Kalıcı ayarlar ───────────────────────────────────────────
+    // ~/.config/aurora/dock.json: sıra, kaldırılanlar, eklenenler.
+    readonly property string cfgDir: "$HOME/.config/aurora"
+    readonly property string cfgFile: cfgDir + "/dock.json"
+
+    property var savedOrder: []      // .desktop kimlikleri, kullanıcı sırası
+
+    // Ayar dosyası satır satır okunur; JSON tek satır yazıldığı için
+    // ilk dolu satır tüm içeriktir.
+    readonly property Process cfgRead: Process {
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: line => {
+                const t = String(line).trim()
+                if (!t || t[0] !== "{") return
+                try {
+                    const j = JSON.parse(t)
+                    root.removed    = j.removed || ({})
+                    root.savedOrder = j.order   || []
+                    root.extraPins  = j.extra   || []
+                    root.pinRevision++
+                } catch (e) { /* bozuk dosya: varsayılanlarla devam */ }
+            }
+        }
+    }
+
+
+
+    readonly property Process cfgWrite: Process {}
+
+    function saveConfig() {
+        const j = JSON.stringify({
+            removed: removed,
+            order:   savedOrder,
+            extra:   extraPins
+        })
+        cfgWrite.command = ["sh", "-c",
+            "mkdir -p " + cfgDir + " && cat > " + cfgFile + " <<'AURORA_EOF'\n"
+            + j + "\nAURORA_EOF"]
+        cfgWrite.running = true
+    }
+
+    // Kullanıcının dock'a eklediği, sabit listede olmayan uygulamalar
+    property var extraPins: []
 
     // ── Sabitleme ────────────────────────────────────────────────
     // Kaldırılan uygulamalar burada tutulur; pinned listesi sabit
@@ -188,6 +390,25 @@ QtObject {
         else r[item.id] = true
         removed = r
         pinRevision++
+        saveConfig()
+    }
+
+    // Dosyaları çöpe taşır. gio varsa onu kullanır (geri alınabilir
+    // taşıma), yoksa doğrudan Trash klasörüne kopyalar.
+    function moveToTrash(urls) {
+        if (!urls || urls.length === 0) return
+        const paths = urls.map(u =>
+            "'" + String(u).replace("file://", "").replace(/'/g, "'\\''") + "'")
+        run("command -v gio >/dev/null && gio trash " + paths.join(" ")
+          + " || mv -f " + paths.join(" ")
+          + " \"$HOME/.local/share/Trash/files/\" 2>/dev/null")
+        trashCheck.running = true
+    }
+
+    function emptyTrash() {
+        run("rm -rf \"$HOME/.local/share/Trash/files\"/* "
+          + "\"$HOME/.local/share/Trash/info\"/* 2>/dev/null; true")
+        trashFull = false
     }
 
     // ── Bağlam menüsü eylemleri ──────────────────────────────────

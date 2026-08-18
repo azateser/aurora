@@ -15,7 +15,10 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    exclusiveZone: 0
+    // Pencereler dock'un üstüne binmez; ekran alanı dock kadar
+    // kısalır (macOS davranışı). Plate yüksekliği + alt boşluk.
+    exclusiveZone: Tokens.size.dockPadY * 2 + base
+                 + Tokens.size.dockBottomGap
 
     // KWin arkaplanı yalnızca bu bölgede bulanıklaştırır: plate'in
     // yuvarlatılmış dikdörtgeni. Pencerenin geri kalanı şeffaf kalır.
@@ -112,12 +115,23 @@ PanelWindow {
 
         const opts = [
             { label: "Dock'ta Tut", kind: "item",
-              checked: Apps.isPinned(app), act: "pin" },
+              checked: !app.temporary && Apps.isPinned(app), act: "pin" },
             { label: "Oturum Açılışında Aç", kind: "item",
               checked: Apps.isAutostart(app), act: "autostart" },
             { label: "Dosya Yöneticisinde Göster", kind: "item",
               act: "reveal" }
         ]
+
+        // Çöp kutusunun kendine özgü menüsü var
+        if (app.cls === "aurora.trash") {
+            menu.model = [
+                { label: "Aç", kind: "item", act: "open" },
+                { label: "Çöp Kutusunu Boşalt", kind: "item",
+                  act: "emptytrash", enabled: Apps.trashFull }
+            ]
+            showMenuAt(i)
+            return
+        }
 
         // macOS düzeni: çalışıyorsa pencere eylemleri üstte, kapalıysa
         // yalnızca Aç / Son Kullanılanlar / Seçenekler.
@@ -140,7 +154,10 @@ PanelWindow {
         }
 
         menu.model = items
+        showMenuAt(i)
+    }
 
+    function showMenuAt(i) {
         // Dalga yalnızca menü ilk açılırken donar; menü açıkken başka
         // ikona geçilse de ilk ikon büyük kalır (macOS davranışı).
 
@@ -174,12 +191,17 @@ PanelWindow {
         const app = apps[menuIndex]
 
         switch (entry.act) {
-            case "pin":       Apps.togglePinned(app);   break
+            case "pin":
+                // Geçici (çalışan) uygulamayı kalıcı yap, kalıcıyı kaldır
+                if (app.temporary) Apps.addToDock(app.id)
+                else Apps.togglePinned(app)
+                break
             case "autostart": Apps.toggleAutostart(app); break
             case "reveal":    Apps.showInFiles(app);     break
             case "hide":      Apps.hideApp(app);         break
             case "quit":      Apps.quitApp(app);         break
             case "showall":   Apps.activate(app);        break
+            case "emptytrash": Apps.emptyTrash();          break
             case "open":
                 if (Apps.activate(app)) menuIndex >= 0
                                         && (dock.bounceIndex = menuIndex)
@@ -284,6 +306,9 @@ PanelWindow {
     // ── Bırakma (settle) ─────────────────────────────────────────
     property int  bounceIndex: -1
 
+    // Üzerine dosya sürüklenen ikon (çöp kutusu vurgusu)
+    property int  dropTarget: -1
+
     // Uygulama hiç açılmazsa sonsuza kadar zıplamasın
     Timer {
         id: bounceTimeout
@@ -341,7 +366,9 @@ PanelWindow {
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.size.dockBottomGap
-        x: (dock.width - dock.plateWidth) / 2 - dock.layout.anchor
+        // Dock ekranda sabit durur. Büyüme dalgası ikonları kendi
+        // içinde kaydırır; plate'in kendisi fareyle yer değiştirmez.
+        x: (dock.width - plate.width) / 2
 
         // Cam zemin. Kenar ışığı yönlü: üstte parlak, altta sönük —
         // ışık yukarıdan geliyormuş gibi. Tek renk kenarlık düz ve
@@ -462,60 +489,78 @@ PanelWindow {
                     }
                 }
 
-                // Ortak ikon kabı: farklı şekillerdeki sistem ikonları
-                // aynı squircle karenin içine oturtulur, böylece dock
-                // boyunca tutarlı görünür.
+                // macOS formatındaki ikonlar kendi squircle şekilleriyle
+                // gelir; sistem temasından gelenler ortak kaba oturur.
                 Item {
                     id: tile
                     anchors.fill: parent
                     anchors.bottomMargin: slot.bounce * Tokens.size.dockBounce
                     anchors.topMargin: -slot.bounce * Tokens.size.dockBounce
 
-                    // Yumuşak gölge: yalnızca aşağı doğru kayar, kabın
-                    // sınırlarını genişletmez — yoksa alt boşluk dar görünür.
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.topMargin: Tokens.size.dockTileShadowSpread
-                        radius: width * Tokens.size.dockIconRadius
-                        color: Tokens.color.tileShadow
-                        opacity: 0.6
+                    readonly property bool bare:
+                        slot.modelData.macIcon === true
+
+                    // Dosya sürüklenirken hedef ikon büyür
+                    scale: dock.dropTarget === slot.index ? 1.12 : 1.0
+                    Behavior on scale {
+                        NumberAnimation { duration: 120
+                                          easing.type: Easing.OutCubic }
                     }
 
-                    Rectangle {
-                        id: tileBg
-                        anchors.fill: parent
-                        radius: width * Tokens.size.dockIconRadius
-
-                        // Tepede saf beyaz, altta hafif gri
-                        gradient: Gradient {
-                            GradientStop { position: 0.0
-                                color: Tokens.color.tileTop }
-                            GradientStop { position: 1.0
-                                color: Tokens.color.tileBottom }
-                        }
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: parent.radius
-                            color: "transparent"
-                            border.width: 1
-                            border.color: Tokens.color.tileBorder
-                        }
-                    }
-
+                    // Kap: macOS'un boş uygulama karesi. Yalnızca
+                    // tema ikonlarında görünür; macOS ikonları kendi
+                    // şekilleriyle gelir.
                     Image {
-                        id: iconImg
-                        anchors.centerIn: parent
-                        width:  parent.width  * Tokens.size.dockIconInset
-                        height: parent.height * Tokens.size.dockIconInset
-
-                        source: slot.modelData.icon || ""
-                        sourceSize.width: Tokens.size.dockIconMax
-                        sourceSize.height: Tokens.size.dockIconMax
+                        anchors.fill: parent
+                        visible: !tile.bare
+                        source: Apps.blankIcon
+                        sourceSize.width: Tokens.size.dockIconMax * 2
+                        sourceSize.height: Tokens.size.dockIconMax * 2
                         smooth: true
                         mipmap: true
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
+                    }
+
+                    Image {
+                        id: iconImg
+                        // macOS ikonlarında şeffaf kenar payı var;
+                        // görsel boyutu kutuyla eşitlemek için taşırılır.
+                        anchors.centerIn: parent
+                        width:  parent.width  * (tile.bare
+                                ? Tokens.size.dockMacIconScale
+                                : Tokens.size.dockIconInset)
+                        height: parent.height * (tile.bare
+                                ? Tokens.size.dockMacIconScale
+                                : Tokens.size.dockIconInset)
+                        source: slot.modelData.icon || ""
+                        sourceSize.width: Tokens.size.dockIconMax * 2
+                        sourceSize.height: Tokens.size.dockIconMax * 2
+                        smooth: true
+                        mipmap: true
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+
+                    // Çöp kutusuna dosya bırakma
+                    DropArea {
+                        anchors.fill: parent
+                        enabled: slot.modelData.cls === "aurora.trash"
+                        keys: ["text/uri-list"]
+
+                        onEntered: drag => {
+                            dock.dropTarget = slot.index
+                            drag.accept(Qt.MoveAction)
+                        }
+                        onExited: dock.dropTarget = -1
+
+                        onDropped: drop => {
+                            dock.dropTarget = -1
+                            if (drop.hasUrls) {
+                                Apps.moveToTrash(drop.urls)
+                                drop.accept(Qt.MoveAction)
+                            }
+                        }
                     }
 
                     Text {
@@ -898,6 +943,9 @@ PanelWindow {
                     dock.splitAt += 1
 
                 dock.apps = next
+
+                // Yeni sırayı kalıcı olarak kaydet
+                Apps.saveOrder(next.map(a => a.id))
             }
 
             const rx = e.x - originX
