@@ -73,9 +73,20 @@ Magnification, window switching and the Genie minimize animation:
 
 ![Aurora in motion](docs/media/demo.gif)
 
-System Settings — the Desktop & Dock panel:
+The magnification wave — icons scale with distance from the pointer,
+following macOS's cosine curve:
 
-![System Settings](docs/media/settings.png)
+![Magnification wave](docs/media/magnify.png)
+
+Right-click menu with the application's open windows listed by title.
+The active window is marked:
+
+![Context menu](docs/media/menu.png)
+
+| System Settings | Vertical dock |
+|---|---|
+| ![System Settings](docs/media/settings.png) | ![Dock on the left edge](docs/media/vertical.png) |
+| The Desktop & Dock panel | The dock works on all four edges |
 
 ---
 
