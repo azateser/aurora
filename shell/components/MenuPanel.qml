@@ -301,7 +301,7 @@ Item {
                               : label.implicitWidth + Tokens.size.menuPadX * 2
                                 + (modelData.submenu ? 24 : 0) + 18
                                 + (modelData.window === true
-                                     ? Tokens.size.menuGlyph + Tokens.space.xs : 0)
+                                     ? Tokens.size.menuGlyph + Tokens.size.menuItemGap : 0)
 
                     width: content.width
                     height: isSep ? Tokens.size.menuSepGap
@@ -373,7 +373,7 @@ Item {
                         visible: !row.isSep
                         x: Tokens.size.menuPadX + 18
                              + (row.modelData.window === true
-                                  ? winGlyph.width + Tokens.space.xs : 0)
+                                  ? winGlyph.width + Tokens.size.menuItemGap : 0)
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label || ""
                         elide: Text.ElideRight
@@ -396,9 +396,9 @@ Item {
                         color: ma.containsMouse ? "white"
                                                 : Tokens.color.textSecondary
                         font {
-                            family:    Tokens.font.pick(Tokens.font.title)
-                            pixelSize: Tokens.font.title
-                            letterSpacing: Tokens.font.tracking(Tokens.font.title)
+                            family:    Tokens.font.pick(Tokens.size.menuFontSize)
+                            pixelSize: Tokens.size.menuFontSize
+                            letterSpacing: Tokens.font.tracking(Tokens.size.menuFontSize)
                         }
                     }
 

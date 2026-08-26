@@ -16,7 +16,10 @@ PanelWindow {
     Image {
         id: source
         anchors.fill: parent
-        source: Config.wallpaper
+        source: Config.wallpaper !== ""
+                  ? Config.wallpaper
+                  : (Tokens.dark ? Config.wallpaperDark
+                                 : Config.wallpaperLight)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true

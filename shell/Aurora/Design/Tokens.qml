@@ -6,6 +6,32 @@ QtObject {
 
     property bool dark: false
 
+    // Arayuz olcegi. macOS'ta ayar yoktur; sistem ekrana gore kendi
+    // secer. Aurora da ayni sekilde davranir: Qt zaten devicePixelRatio
+    // ile olcekler, buradaki carpan yalnizca ekranin FIZIKSEL yogunlugu
+    // Figma referansindan (110 dpi, tipik 27" 1440p) saptiginda devreye
+    // girer - boylece arayuz her ekranda ayni fiziksel boyutta gorunur.
+    property real uiScale: 1.0
+
+    // Referans yogunluk: Figma kitindeki olculerin varsaydigi ekran.
+    readonly property real refDpi: 110
+
+    function scaleFor(screen) {
+        if (!screen) return 1.0
+        // logicalPixelDensity px/mm cinsinden; dpi'ya cevir.
+        const dpi = screen.logicalPixelDensity * 25.4
+        if (!(dpi > 0)) return 1.0
+        // Yumusak: yalnizca %15'ten fazla sapmada duzelt, ve
+        // 0.8-1.5 arasina sikistir - aksi halde yazi okunmaz olur.
+        const raw = dpi / root.refDpi
+        if (raw > 0.85 && raw < 1.15) return 1.0
+        return Math.max(0.8, Math.min(1.5, raw))
+    }
+
+    // Bir tasarim px'ini ekran px'ine cevirir. Yarim piksel kaymalarini
+    // onlemek icin tam sayiya yuvarlanir.
+    function px(v) { return Math.round(v * root.uiScale) }
+
     readonly property bool hasSF: {
         const f = Qt.fontFamilies()
         return f.indexOf("SF Pro Text") >= 0 && f.indexOf("SF Pro Display") >= 0
@@ -59,6 +85,17 @@ QtObject {
                                                      : Qt.rgba(0.102, 0.102, 0.102, 1)
 
         // Figma: menu bar metni light'ta siyah %85, dark'ta beyaz
+        // Figma dock zemini uc katman:
+        //   #454545@0.5 LUMINOSITY + #1a1a1a@0.1 LINEAR_BURN + #ffffff@0.08 LIGHTEN
+        // Qt'de blend mode yok; bu uc katmanin duz karsiligi asagida.
+        // Ust ic isik ve alt ic golge cami taklit eder.
+        readonly property color dockPlate:    root.dark ? Qt.rgba(0.27, 0.27, 0.27, 0.55)
+                                                        : Qt.rgba(0.30, 0.30, 0.30, 0.35)
+        readonly property color dockPlateTop: Qt.rgba(1, 1, 1, 0.14)
+        readonly property color dockPlateBot: Qt.rgba(0, 0, 0, 0.10)
+        readonly property color dockPlateEdge: root.dark ? Qt.rgba(1, 1, 1, 0.12)
+                                                         : Qt.rgba(1, 1, 1, 0.30)
+
         readonly property color barText:    root.dark ? Qt.rgba(1, 1, 1, 1.00)
                                                       : Qt.rgba(0, 0, 0, 0.85)
         readonly property color barSel:     root.dark ? Qt.rgba(1, 1, 1, 0.08)
@@ -139,19 +176,19 @@ QtObject {
     }
 
     readonly property QtObject space: QtObject {
-        readonly property int xs:  4
-        readonly property int sm:  8
-        readonly property int md:  12
-        readonly property int lg:  16
-        readonly property int xl:  24
-        readonly property int xxl: 32
+        readonly property int xs:  root.px(4)
+        readonly property int sm:  root.px(8)
+        readonly property int md:  root.px(12)
+        readonly property int lg:  root.px(16)
+        readonly property int xl:  root.px(24)
+        readonly property int xxl: root.px(32)
     }
 
     readonly property QtObject radius: QtObject {
-        readonly property int sm:    6
-        readonly property int md:   10
-        readonly property int lg:   16
-        readonly property int xl:   22
+        readonly property int sm:    root.px(6)
+        readonly property int md:   root.px(10)
+        readonly property int lg:   root.px(16)
+        readonly property int xl:   root.px(22)
         readonly property int full: 9999
     }
 
@@ -205,18 +242,18 @@ QtObject {
     readonly property QtObject size: QtObject {
         // Figma macOS 27 menu bar: 34px, ic padding 10/5, item 24px yuksek,
         // radius 4, item ici padding 9, metin SF Pro 13/590 (app adi 860).
-        readonly property int barHeight:      34
-        readonly property int barPadH:        10
-        readonly property int barPadV:         5
-        readonly property int barItemH:       24
-        readonly property int barItemRadius:   4
-        readonly property int barItemPadH:     9
-        readonly property int barItemGap:     10
-        readonly property int barFontSize:    13
-        readonly property int barTrailGap:     8
+        readonly property int barHeight:      root.px(34)
+        readonly property int barPadH:        root.px(10)
+        readonly property int barPadV:         root.px(5)
+        readonly property int barItemH:       root.px(24)
+        readonly property int barItemRadius:   root.px(4)
+        readonly property int barItemPadH:     root.px(9)
+        readonly property int barItemGap:     root.px(10)
+        readonly property int barFontSize:    root.px(13)
+        readonly property int barTrailGap:     root.px(8)
 
-        readonly property int  dockIcon:       50
-        readonly property int  dockIconMax:    93
+        readonly property int  dockIcon:       root.px(50)
+        readonly property int  dockIconMax:    root.px(93)
         readonly property real dockIconRadius:  0.2364
         readonly property real dockIconInset:   0.72
         readonly property real dockMacIconScale: 1.22
@@ -236,123 +273,123 @@ QtObject {
         readonly property real dockFallbackScale: 0.52
         // Figma: nokta 4px cap, ikondan 3px asagida (36px ikon icin)
         readonly property real dockDotK:       0.1111    // 4/36
-        readonly property int  dockDot:        4
+        readonly property int  dockDot:        root.px(4)
         readonly property real dockDotGapK:    0.0833    // 3/36
-        readonly property int  dockDotGap:     3
-        readonly property int  dockTileShadowSpread: 2
+        readonly property int  dockDotGap:     root.px(3)
+        readonly property int  dockTileShadowSpread: root.px(2)
         // Figma tooltip: 49x18, metin SF Pro 11px/lh13 -> yatay 6, dikey 2.5
-        readonly property int  tipPadH:       6
-        readonly property real tipPadV:       3.5
-        readonly property int  tipRadius:     4
-        readonly property real tipBorderW:    0.6
-        readonly property int  tipFontSize:   11
-        readonly property int  tipLineHeight: 13
-        readonly property int  dockTipGap:    12
-        readonly property int  dockTipArrow:  6
-        readonly property int  dockTipRise:   10
+        readonly property int  tipPadH:       root.px(6)
+        readonly property real tipPadV:       root.px(3.5)
+        readonly property int  tipRadius:     root.px(4)
+        readonly property real tipBorderW:    root.px(0.6)
+        readonly property int  tipFontSize:   root.px(11)
+        readonly property int  tipLineHeight: root.px(13)
+        readonly property int  dockTipGap:    root.px(12)
+        readonly property int  dockTipArrow:  root.px(6)
+        readonly property int  dockTipRise:   root.px(10)
         readonly property int  dockTipGrace:  80
         readonly property real dockTipShrink: 0.70
-        readonly property int  dockDotBand:    15
+        readonly property int  dockDotBand:    root.px(15)
 
-        readonly property int  menuMinWidth:  190
+        readonly property int  menuMinWidth:  root.px(190)
         // Figma macOS 27: item 24px, hover radius 8, sembol-etiket araligi 8,
         // metin SF Pro 13/510 lh 15.5, konteyner radius 12, dikey padding 5.
         // Figma buton: 24px yukseklik, radius 6, yatay padding 16,
         // metin SF Pro 13/510 lh 16. Bordered zemin siyah %8.
-        readonly property int  btnHeight:      24
-        readonly property int  btnRadius:       6
-        readonly property int  btnPadH:        16
-        readonly property int  btnFontSize:    13
+        readonly property int  btnHeight:      root.px(24)
+        readonly property int  btnRadius:       root.px(6)
+        readonly property int  btnPadH:        root.px(16)
+        readonly property int  btnFontSize:    root.px(13)
 
-        readonly property int  menuRowHeight:  24
-        readonly property int  menuRowRadius:   8
-        readonly property int  menuItemGap:     8
-        readonly property int  menuRadius:     12
-        readonly property int  menuFontSize:   13
+        readonly property int  menuRowHeight:  root.px(24)
+        readonly property int  menuRowRadius:   root.px(8)
+        readonly property int  menuItemGap:     root.px(8)
+        readonly property int  menuRadius:     root.px(12)
+        readonly property int  menuFontSize:   root.px(13)
         readonly property int  menuMaxRows:     9
-        readonly property int  menuMaxWidth:  260
-        readonly property int  menuSubWidth:  220
-        readonly property int  menuPadX:       12
-        readonly property int  menuPadY:        5
-        readonly property int  menuSepGap:     11
-        readonly property int  menuRise:       10
+        readonly property int  menuMaxWidth:  root.px(260)
+        readonly property int  menuSubWidth:  root.px(220)
+        readonly property int  menuPadX:       root.px(12)
+        readonly property int  menuPadY:        root.px(5)
+        readonly property int  menuSepGap:     root.px(11)
+        readonly property int  menuRise:       root.px(10)
         readonly property real menuShrink:   0.70
-        readonly property int  menuGap:        42
-        readonly property int  menuSideGap:    58
-        readonly property int  menuArrow:       7
-        readonly property int  menuGlyph:      12
+        readonly property int  menuGap:        root.px(42)
+        readonly property int  menuSideGap:    root.px(58)
+        readonly property int  menuArrow:       root.px(7)
+        readonly property int  menuGlyph:      root.px(12)
         readonly property real menuArrowRadius: 2.2
         readonly property int  menuHiliteInset: 5
         readonly property int  menuIconInset:  72
-        readonly property int  menuSubOverlap:  4
-        readonly property int  menuArrowX:     28
+        readonly property int  menuSubOverlap:  root.px(4)
+        readonly property int  menuArrowX:     root.px(28)
         readonly property int  menuSwapDelay:  90
         readonly property int  menuLeaveDelay: 2500
-        readonly property int  menuShadowBlurMax:  40
-        readonly property int  menuShadowY:         6
+        readonly property int  menuShadowBlurMax:  root.px(40)
+        readonly property int  menuShadowY:         root.px(6)
         readonly property real menuShadowOpacity: 0.26
         readonly property int  dockSinkMs:    700
         readonly property int  dockHideMs:    260
         readonly property int  dockHideDelay: 650
-        readonly property int  dockRevealBand:  3
-        readonly property int  dockRecentMax:   3
-        readonly property int  dockBounce:     14
-        readonly property int  dockBounceTimeout: 20000
-        readonly property int  dockBottomGap:  5
-        readonly property int  dockHoverSlack: 28
-        readonly property int  dockEnterLead:  18
-        readonly property int  dockLiftHyst:   14
-        readonly property real dockSwapTol:    0.25
-        readonly property int  dockLiftRoom:   160
-        readonly property int  dockDragThreshold: 6
-        readonly property int  dockDragEject:  56
+        readonly property int  dockRevealBand:  root.px(3)
+        readonly property int  dockRecentMax:   root.px(3)
+        readonly property int  dockBounce:     root.px(14)
+        readonly property int  dockBounceTimeout: root.px(20000)
+        readonly property int  dockBottomGap:  root.px(5)
+        readonly property int  dockHoverSlack: root.px(28)
+        readonly property int  dockEnterLead:  root.px(18)
+        readonly property int  dockLiftHyst:   root.px(14)
+        readonly property real dockSwapTol:    root.px(0.25)
+        readonly property int  dockLiftRoom:   root.px(160)
+        readonly property int  dockDragThreshold: root.px(6)
+        readonly property int  dockDragEject:  root.px(56)
 
-        readonly property int setWindowW:     720
-        readonly property int setWindowH:     520
-        readonly property int setSidebarW:    224
-        readonly property int setRowH:        38
+        readonly property int setWindowW:     root.px(720)
+        readonly property int setWindowH:     root.px(520)
+        readonly property int setSidebarW:    root.px(224)
+        readonly property int setRowH:        root.px(38)
         readonly property int setRowRadius:    7
-        readonly property int setLabelWidth:  148
+        readonly property int setLabelWidth:  root.px(148)
         readonly property int setCardRadius:   10
-        readonly property int navPillH:        34
-        readonly property int navPillW:        70
-        readonly property int setIconBox:      30
+        readonly property int navPillH:        root.px(34)
+        readonly property int navPillW:        root.px(70)
+        readonly property int setIconBox:      root.px(30)
 
-        readonly property int trafficDot:     12
-        readonly property int trafficGap:      8
-        readonly property int trafficHoverPad: 10
+        readonly property int trafficDot:     root.px(12)
+        readonly property int trafficGap:      root.px(8)
+        readonly property int trafficHoverPad: root.px(10)
         readonly property int trafficInset:   20
-        readonly property int titleBarHeight: 52
-        readonly property int searchHeight:   28
+        readonly property int titleBarHeight: root.px(52)
+        readonly property int searchHeight:   root.px(28)
         readonly property int  windowRadius:            12
 
-        readonly property int  sliderH:         22
-        readonly property int  sliderTrackH:     4
-        readonly property int  sliderKnob:      18
-        readonly property int  checkBox:        14
+        readonly property int  sliderH:         root.px(22)
+        readonly property int  sliderTrackH:     root.px(4)
+        readonly property int  sliderKnob:      root.px(18)
+        readonly property int  checkBox:        root.px(14)
         readonly property real checkRadius:    3.5
-        readonly property int  checkH:          20
-        readonly property int  searchGlass:     12
-        readonly property int  navArrowBox:     18
-        readonly property real hairline:       0.5
-        readonly property int  setWindowMinH:  420
+        readonly property int  checkH:          root.px(20)
+        readonly property int  searchGlass:     root.px(12)
+        readonly property int  navArrowBox:     root.px(18)
+        readonly property real hairline:       root.px(0.5)
+        readonly property int  setWindowMinH:  root.px(420)
 
-        readonly property int toggleW:      38
-        readonly property int toggleH:      22
+        readonly property int toggleW:      root.px(38)
+        readonly property int toggleH:      root.px(22)
         readonly property int toggleInset:   2
-        readonly property int popupH:       22
-        readonly property int popupChevW:   16
+        readonly property int popupH:       root.px(22)
+        readonly property int popupChevW:   root.px(16)
         readonly property int popupRadius:   5
-        readonly property int popupRowH:    22
-        readonly property int popupCheck:   22
+        readonly property int popupRowH:    root.px(22)
+        readonly property int popupCheck:   root.px(22)
         readonly property int popupSheetRadius: 8
         readonly property int popupHiliteRadius: 5
-        readonly property int rowH:         38
-        readonly property int rowPadX:      16
-        readonly property int  windowShadowBleed:       40
-        readonly property int  windowShadowYOn:         18
-        readonly property int  windowShadowYOff:         6
-        readonly property real windowShadowOpacityOn:  0.28
-        readonly property real windowShadowOpacityOff: 0.12
+        readonly property int rowH:         root.px(38)
+        readonly property int rowPadX:      root.px(16)
+        readonly property int  windowShadowBleed:       root.px(40)
+        readonly property int  windowShadowYOn:         root.px(18)
+        readonly property int  windowShadowYOff:         root.px(6)
+        readonly property real windowShadowOpacityOn:  root.px(0.28)
+        readonly property real windowShadowOpacityOff: root.px(0.12)
     }
 }

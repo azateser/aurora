@@ -113,7 +113,7 @@ PanelWindow {
         }
     }
 
-    readonly property int iconMax: Settings.dockIconMax
+    readonly property int iconMax: Tokens.px(Settings.dockIconMax)
 
     mask: Region {
         Region {
@@ -220,7 +220,8 @@ PanelWindow {
     property var apps: Apps.model
     readonly property int splitAt: Apps.splitAt
 
-    readonly property int  base: Settings.dockSize
+    // Kullanici ayari tasarim px'i cinsinden; arayuz olcegi uzerine biner.
+    readonly property int  base: Tokens.px(Settings.dockSize)
     readonly property int  gap:  Math.round(Tokens.size.dockGapK * Math.sqrt(base))
     readonly property int  pad:  Math.round(Tokens.size.dockPadK * Math.sqrt(base))
     readonly property bool hasSplit: splitAt > 0 && splitAt < apps.length
@@ -582,10 +583,25 @@ PanelWindow {
         Item {
             anchors.fill: parent
 
+            // Figma: Fill + Shadow katmani
             Rectangle {
                 anchors.fill: parent
                 radius: dock.base * Tokens.size.dockPlateRadius
-                color: Tokens.color.glass
+                color: Tokens.color.dockPlate
+            }
+
+            // Figma: Glass Effect - ustten ic isik, alttan ic golge
+            Rectangle {
+                anchors.fill: parent
+                radius: dock.base * Tokens.size.dockPlateRadius
+                gradient: Gradient {
+                    GradientStop { position: 0.0
+                                   color: Tokens.color.dockPlateTop }
+                    GradientStop { position: 0.35
+                                   color: "transparent" }
+                    GradientStop { position: 1.0
+                                   color: Tokens.color.dockPlateBot }
+                }
             }
 
             Rectangle {
@@ -593,7 +609,7 @@ PanelWindow {
                 radius: dock.base * Tokens.size.dockPlateRadius
                 color: "transparent"
                 border.width: 1
-                border.color: Tokens.color.glassBorder
+                border.color: Tokens.color.dockPlateEdge
             }
         }
 
