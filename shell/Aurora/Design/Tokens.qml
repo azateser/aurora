@@ -101,8 +101,11 @@ QtObject {
 
         readonly property color barText:    root.dark ? Qt.rgba(1, 1, 1, 1.00)
                                                       : Qt.rgba(0, 0, 0, 0.85)
-        readonly property color barSel:     root.dark ? Qt.rgba(1, 1, 1, 0.08)
-                                                      : Qt.rgba(0, 0, 0, 0.08)
+        // Figma showcase'inden olculdu: zemin alpha 49, hover pill 65 ->
+        // light'ta ~%6 ek siyah. Dark orneginde pill (80,80,80) alpha 65,
+        // yani koyulastirma degil beyaz katki (~%6).
+        readonly property color barSel:     root.dark ? Qt.rgba(1, 1, 1, 0.06)
+                                                      : Qt.rgba(0, 0, 0, 0.06)
 
         readonly property color btnBg:      root.dark ? Qt.rgba(1, 1, 1, 0.08)
                                                       : Qt.rgba(0, 0, 0, 0.08)
@@ -138,6 +141,19 @@ QtObject {
         readonly property color menuShortcut: "#bfbfbf"
         // Figma Headers: 13/700, #727272, padding 5/4, inset 20
         readonly property color menuHeader:   "#727272"
+
+        // Figma Alert: zemin #ffffff @0.7 + blur, metin #000000 @0.85,
+        // ikincil buton #e6e6e6
+        readonly property color alertBg:     root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.92)
+                                                       : Qt.rgba(1, 1, 1, 0.92)
+        readonly property color alertBorder: root.dark ? Qt.rgba(1, 1, 1, 0.12)
+                                                       : Qt.rgba(0, 0, 0, 0.08)
+        readonly property color alertTitle:  root.dark ? Qt.rgba(1, 1, 1, 0.92)
+                                                       : Qt.rgba(0, 0, 0, 0.85)
+        readonly property color alertText:   root.dark ? Qt.rgba(1, 1, 1, 0.70)
+                                                       : Qt.rgba(0, 0, 0, 0.65)
+        readonly property color alertBtnBg:  root.dark ? Qt.rgba(1, 1, 1, 0.14)
+                                                       : "#e6e6e6"
 
         readonly property color tileTop:    root.dark ? "#3a3a3c" : "#ffffff"
         readonly property color tileBottom: root.dark ? "#2c2c2e" : "#ececec"
@@ -266,17 +282,46 @@ QtObject {
     }
 
     readonly property QtObject size: QtObject {
-        // Figma macOS 27 menu bar: 34px, ic padding 10/5, item 24px yuksek,
-        // radius 4, item ici padding 9, metin SF Pro 13/590 (app adi 860).
+        // Figma macOS 27 menu bar (1512px masaustu frame'inden olculdu):
+        // 34px yuksek, ic padding 10/5, item 24px, metin SF Pro 13
+        // (cap-height 9.8 -> 13px), uygulama adi kalin.
         readonly property int barHeight:      root.px(34)
         readonly property int barPadH:        root.px(10)
         readonly property int barPadV:         root.px(5)
         readonly property int barItemH:       root.px(24)
-        readonly property int barItemRadius:   root.px(4)
+        // Figma 1512px masaustu frame'inden olculdu: hover kapsulu tam
+        // yuvarlak (radius = yukseklik/2), koseli degil.
+        readonly property int barItemRadius:  root.px(12)
+        // Figma'da GORUNUR metin kutulari arasi bosluk 20.3px. Qt'nin
+        // Text.implicitWidth'i glyph sinirindan her iki yanda ~2.2px
+        // genis (side bearing), o yuzden padding 10 degil 8: 8*2 + 4.4
+        // yatak = 20.4 gorunur bosluk.
         readonly property int barItemPadH:     root.px(9)
         readonly property int barItemGap:     root.px(10)
         readonly property int barFontSize:    root.px(13)
         readonly property int barTrailGap:     root.px(8)
+
+        // Sag durum ikonlari. SVG'ler Figma'dan disa aktarildi; her biri
+        // kendi viewBox olcusunde cizilir - tek kutuya sigdirilmaz,
+        // yoksa arama ve denetim %20 buyur.
+        //
+        // Degerler viewBox degil GORUNUR bbox: SVG kutulari cizimden
+        // biraz genis (wifi 17->16.1, arama 13->11.9, denetim 14->12.6),
+        // viewBox'i oldugu gibi kullanmak ikonlari %10-14 buyutuyordu.
+        // Tam sayiya yuvarlamak da 11.9'u 12'ye tasiyip sapma birakir,
+        // o yuzden ondalik korunuyor.
+        // px() tam sayiya yuvarladigi icin burada dogrudan carpiliyor:
+        // 11.9'u 12'ye yuvarlamak ikonu %1 buyutuyor ve ucu birden
+        // ayni yonde kayinca fark gozle goruluyor.
+        readonly property real barIconWifiW:   16.1 * root.uiScale
+        readonly property real barIconWifiH:   11.9 * root.uiScale
+        readonly property real barIconSearch:  11.9 * root.uiScale
+        readonly property real barIconControl: 12.6 * root.uiScale
+        // Apple logosu: SVG 13x16, Figma'da olculen gorunur bbox 12.6x15.4
+        readonly property real barIconAppleW:  12.6 * root.uiScale
+        readonly property real barIconAppleH:  15.4 * root.uiScale
+        // Tarih ile saat arasi: Figma'da tek oge icinde 6px bosluk.
+        readonly property int  barClockGap:    root.px(6)
 
         readonly property int  dockIcon:       root.px(50)
         readonly property int  dockIconMax:    root.px(93)
@@ -303,9 +348,9 @@ QtObject {
         readonly property real dockFallbackScale: 0.52
         // Figma: nokta 4px cap, ikondan 3px asagida (36px ikon icin)
         readonly property real dockDotK:       0.1111    // 4/36
-        readonly property int  dockDot:        root.px(4)
+        readonly property int  dockDot:        root.px(5)
         readonly property real dockDotGapK:    0.0833    // 3/36
-        readonly property int  dockDotGap:     root.px(3)
+        readonly property int  dockDotGap:     root.px(7)
         readonly property int  dockTileShadowSpread: root.px(2)
         // Figma tooltip: 49x18, metin SF Pro 11px/lh13 -> yatay 6, dikey 2.5
         readonly property int  tipPadH:       root.px(6)
@@ -359,6 +404,26 @@ QtObject {
         readonly property int  menuSymbolX:    root.px(24)
         readonly property int  menuLabelX:     root.px(44)
         // Figma Headers 100x25: padT 5, padB 4, inset 20; metin 13/700
+        // Figma Alert (Side-by-side): 260x152, radius 10, padding 16/20/16,
+        // bolum araligi 14, ikon 64, baslik 13/700, aciklama 11/400,
+        // buton 110x32 radius 100, buton araligi 8, golge (0,18,48) %25.
+        readonly property int  alertWidth:       root.px(260)
+        readonly property int  alertRadius:      root.px(10)
+        readonly property int  alertPadH:        root.px(16)
+        readonly property int  alertPadT:        root.px(20)
+        readonly property int  alertPadB:        root.px(16)
+        readonly property int  alertGap:         root.px(14)
+        readonly property int  alertTextGap:     root.px(10)
+        readonly property int  alertIcon:        root.px(64)
+        readonly property int  alertTitleSize:   root.px(13)
+        readonly property int  alertTextSize:    root.px(11)
+        readonly property int  alertBtnH:        root.px(32)
+        readonly property int  alertBtnGap:      root.px(8)
+        readonly property int  alertBtnFont:     root.px(13)
+        readonly property int  alertShadowBlur:  root.px(48)
+        readonly property int  alertShadowY:     root.px(18)
+        readonly property real alertShadowOpacity: 0.25
+
         readonly property int  menuHeaderH:      root.px(25)
         readonly property int  menuHeaderPadT:   root.px(5)
         readonly property int  menuHeaderPadB:   root.px(4)

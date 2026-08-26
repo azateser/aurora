@@ -132,14 +132,35 @@ QtObject {
 
     property bool trashFull: false
 
+    // Cikti her zaman tek satir ("1" veya "0"); SplitParser bos ciktida
+    // hic tetiklenmedigi icin cop bosalinca durum guncellenmiyordu.
     readonly property Process trashCheck: Process {
         running: true
         command: ["sh", "-c",
-                  "ls -A \"$HOME/.local/share/Trash/files\" 2>/dev/null | head -1"]
+                  "[ -n \"$(ls -A \"$HOME/.local/share/Trash/files\" "
+                  + "2>/dev/null)\" ] && echo 1 || echo 0"]
         stdout: SplitParser {
             splitMarker: "\n"
-            onRead: line => root.trashFull = line.trim().length > 0
+            onRead: line => root.trashFull = line.trim() === "1"
         }
+    }
+
+    // Cop islemlerinden hemen sonra durumu tazelemek icin: islem
+    // asenkron bittigi icin tek kontrol erken kaliyor.
+    readonly property Timer trashRecheck: Timer {
+        interval: 120
+        repeat: true
+        property int left: 0
+        onTriggered: {
+            trashCheck.running = true
+            if (--left <= 0) running = false
+        }
+    }
+
+    function refreshTrash() {
+        trashCheck.running = true
+        trashRecheck.left = 6
+        trashRecheck.restart()
     }
 
     readonly property Timer trashPoll: Timer {
@@ -555,13 +576,14 @@ QtObject {
         run("command -v gio >/dev/null && gio trash " + paths.join(" ")
           + " || mv -f " + paths.join(" ")
           + " \"$HOME/.local/share/Trash/files/\" 2>/dev/null")
-        trashCheck.running = true
+        refreshTrash()
     }
 
     function emptyTrash() {
         run("rm -rf \"$HOME/.local/share/Trash/files\"/* "
           + "\"$HOME/.local/share/Trash/info\"/* 2>/dev/null; true")
         trashFull = false
+        refreshTrash()
     }
 
     function run(cmd) {

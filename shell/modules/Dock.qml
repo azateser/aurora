@@ -6,6 +6,7 @@ import QtQuick.Shapes
 import QtQuick.Effects
 import Aurora.Design
 import Aurora.Services
+import Aurora.Controls
 import "../components"
 
 PanelWindow {
@@ -350,7 +351,7 @@ PanelWindow {
         }
         hoverIndex = -1
 
-        const sz = dock.sizeOf(i)
+        const sz = dock.sizeOfApp(i)
 
         menu.flipX = dock.atRight
         menu.flipY = dock.atTop
@@ -396,7 +397,7 @@ PanelWindow {
             case "focuswin":  Apps.focusWindow(entry.uuid); break
             case "newwin":    Apps.newWindow(app);          break
             case "aurora":    AuroraApps.open(app.id);    break
-            case "emptytrash": Apps.emptyTrash();          break
+            case "emptytrash": trashAlert.open = true;     break
 
             case "open":
                 if (Apps.activate(app)) menuIndex >= 0
@@ -411,10 +412,10 @@ PanelWindow {
     }
     onActiveChanged: ease = active ? 1 : 0
 
-    function scaleAt(i) {
+    // Buyutme egrisi: verilen mesafeye karsilik gelen olcek.
+    // Hem hover hem surukleme bu tek fonksiyonu kullanir.
+    function scaleFor(d) {
         if (ease <= 0.001) return 1.0
-
-        const d = Math.abs(cursor - homeCenter(i))
         if (d >= reach) return 1.0
 
         const flat = base * Tokens.size.dockFlatZone
@@ -423,6 +424,13 @@ PanelWindow {
         const t = (d - flat) / (reach - flat)
         const raw = (1 + Math.cos(t * Math.PI)) / 2
         return 1.0 + (maxScale - 1.0) * Math.pow(raw, Tokens.size.dockCurve) * ease
+    }
+
+    function scaleAt(i) {
+        // Surukleme sirasinda ikon order(i) yerinde durur; mesafeyi
+        // eski (siralanmamis) konumdan olcmek boyut ile konumu
+        // ayristirip ikonlarin ic ice girmesine yol aciyordu.
+        return scaleFor(Math.abs(cursor - homeCenter(order(i))))
     }
 
     readonly property var layout: {
@@ -434,7 +442,6 @@ PanelWindow {
 
         const src = new Array(n)
         for (let i = 0; i < n; i++) {
-            sizes[i] = base * scaleAt(i)
             const o = Math.max(0, Math.min(n - 1, order(i)))
             if (src[o] === undefined) src[o] = i
         }
@@ -445,40 +452,62 @@ PanelWindow {
             src[free] = i
         }
 
+        // Boyut ve merkez AYNI dongude, ayni siralama indeksiyle
+        // uretilir. Ayri dongulerde farkli indekslere yazmak surukleme
+        // sirasinda ikonlarin ic ice girmesine yol aciyordu.
         for (let s = 0; s < n; s++) {
             const i = src[s]
             const gone = (dragIndex >= 0 && i === dragIndex)
             const own = gone ? heldSize : drawSize(i)
 
+            sizes[s]   = own
             centers[s] = homeCenter(s) + run + (own - base) / 2
 
-            run += gone ? (own - base) * (1 - liftT) : (own - base)
-            if (gone) run -= liftT * (base + gap)
+            if (gone) {
+                // Kaldirilan ikon kendi yerinde kalir; actigi bosluk
+                // SONRAKI ikonlara yansir. Kaymayi ayni adimda uygulamak
+                // bir sonraki ikonu onun uzerine bindiriyordu.
+                run += (own - base) * (1 - liftT) - liftT * (base + gap)
+            } else {
+                run += own - base
+            }
         }
+
 
         const first = homeCenter(0)
         const last  = homeCenter(n - 1)
         const t = Math.max(0, Math.min(1, (cursor - first) / (last - first)))
 
-        return { sizes: sizes, centers: centers, total: run, anchor: run * t }
+        // Plate genisligi son ikonun SAG KENARINDAN turetilir; ayri
+        // hesaplamak (plateWidth + total) kenarin ikonlardan bagimsiz
+        // uzayip kisalmasina yol aciyordu.
+        const span = n > 0
+            ? centers[n - 1] + sizes[n - 1] / 2 + pad
+            : pad * 2
+
+        return { sizes: sizes, centers: centers, total: run,
+                 anchor: run * t, span: span }
     }
 
     function centerOf(i) { return layout.centers[i] }
     function sizeOf(i)   { return layout.sizes[i] }
 
+    // Uygulama indeksinden dogrudan boyut - cagri yerlerinde order()
+    // unutulmasin diye.
+    function sizeOfApp(i) { return layout.sizes[order(i)] }
+
     function drawSize(i) {
         const h = base * scaleAt(i)
         if (dragIndex < 0 || liftT <= 0.001 || i === dragIndex) return h
 
-        const p = (i < dragIndex) ? i : i - 1
-
+        // Konum order() ile ayni esleme uzerinden bulunmalidir; ayri
+        // bir p indeksi kullanmak ikonlarin ic ice girmesine yol aciyordu.
         const step = base + gap
-        const c = pad + p * step + base / 2
+        const c = pad + order(i) * step + base / 2
         const d = Math.max(0, Math.abs(dragHome - c) - step / 2)
-        const w = (d >= reach) ? base
-                : base * (1.0 + (maxScale - 1.0)
-                  * Math.pow((1 - Math.cos((1 - d / reach) * Math.PI)) / 2,
-                             Tokens.size.dockCurve) * ease)
+        // Egri scaleAt ile ayni olmalidir; ayri formul yazmak iki
+        // hesabin ayrismasina yol aciyordu.
+        const w = base * scaleFor(d)
 
         return h + (w - h) * liftT
     }
@@ -498,12 +527,13 @@ PanelWindow {
 
     property int  pressedIndex: -1
 
-    // Menu kapaninca sag tik karartmasi da kalkar.
+    // Menu kapaninca sag tik karartmasi da kalkar. menuIndex ile
+    // karsilastirmak yetmiyor: Quit gibi eylemler listeyi degistirdigi
+    // icin indeks kayabiliyor ve karartma takili kaliyordu.
     Connections {
         target: menu
         function onOpenChanged() {
-            if (!menu.open && dock.pressedIndex === dock.menuIndex)
-                dock.pressedIndex = -1
+            if (!menu.open) dock.pressedIndex = -1
         }
     }
 
@@ -549,7 +579,7 @@ PanelWindow {
 
     function order(i) {
         if (dragIndex < 0) return i
-        if (lifted) return i
+
         if (i === dragIndex) return dropIndex
 
         const p = (i < dragIndex) ? i : i - 1
@@ -559,12 +589,24 @@ PanelWindow {
     Item {
         id: plate
 
-        readonly property real mainLen: dock.plateWidth + dock.layout.total
-                                      - dock.liftT * (dock.base + dock.gap)
+        // Genislik layout'tan gelir: ikonlarla ayni hesaptan turedigi
+        // icin kenar her zaman son ikonla birlikte hareket eder.
+        readonly property real mainLen: dock.layout.span
         readonly property real crossLen: dock.padY * 2 + dock.base
 
         width:  dock.vert ? crossLen : mainLen
         height: dock.vert ? mainLen  : crossLen
+
+        // Ikonlar surukleme sirasinda 200ms animasyonla kayiyor; plate
+        // aninda degisirse kenar ikonlardan once/sonra hareket ediyor.
+        Behavior on width {
+            enabled: dock.dragIndex >= 0
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+        Behavior on height {
+            enabled: dock.dragIndex >= 0
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
 
         x: dock.vert
              ? (dock.atLeft ? Tokens.size.dockBottomGap
@@ -686,6 +728,7 @@ PanelWindow {
 
                 x: dock.vert ? crossPos : mainPos
                 y: dock.vert ? mainPos  : crossPos
+
 
                 Behavior on x {
                     enabled: !slot.held && dock.dragIndex >= 0
@@ -833,8 +876,10 @@ PanelWindow {
                 Rectangle {
                     visible: Settings.showDots
                              && Apps.isRunning(slot.modelData) && !slot.held
+                    // macOS'ta nokta ikon boyutundan bagimsiz sabittir;
+                    // yalnizca arayuz olcegi ile buyur.
                     width:  Tokens.size.dockDot
-                    height: Tokens.size.dockDot
+                    height: width
                     radius: width / 2
                     color: Tokens.color.runningDot
 
@@ -851,6 +896,21 @@ PanelWindow {
             }
         }
 
+    }
+
+    // macOS: cop bosaltmadan once onay sorar.
+    AuroraAlert {
+        id: trashAlert
+        z: 200
+        title: "Are you sure you want to permanently erase "
+             + "the items in the Trash?"
+        message: "You can't undo this action."
+        acceptText: "Empty Trash"
+        cancelText: "Cancel"
+        iconSource: "file://" + Quickshell.shellDir
+                  + "/../assets/icons/aurora.trash-full.png"
+        onAccepted: { Apps.emptyTrash(); open = false }
+        onRejected: open = false
     }
 
     ContextMenu {
@@ -1087,7 +1147,7 @@ PanelWindow {
         function slotAt(lx, ly) {
             const near = dock.atTop || dock.atLeft
             for (let i = 0; i < dock.apps.length; i++) {
-                const sz = dock.sizeOf(i)
+                const sz = dock.sizeOfApp(i)
                 const c  = dock.centerOf(dock.order(i))
                 const lo = near ? dock.padY : dock.pad + dock.base - sz
                 const hi = near ? dock.padY + sz : dock.pad + dock.base
@@ -1139,8 +1199,8 @@ PanelWindow {
                             - (dock.crossOf(plate.y, plate.x)
                                + dock.centerOf(dock.order(candidate)))
                 dock.grabDY = ly - (dock.pad + dock.base
-                                    - dock.sizeOf(candidate) / 2)
-                dock.heldSize = dock.sizeOf(candidate)
+                                    - dock.sizeOfApp(candidate) / 2)
+                dock.heldSize = dock.sizeOfApp(candidate)
                 dock.pressedIndex = -1
                 dock.dropIndex = candidate
                 dock.dragIndex = candidate
@@ -1216,8 +1276,7 @@ PanelWindow {
         onReleased: (e) => {
             // Menu acikken karartma kalir (macOS davranisi); yalnizca
             // menu kapaninca temizlenir.
-            if (!(menu.open && dock.pressedIndex === dock.menuIndex))
-                dock.pressedIndex = -1
+            if (!menu.open) dock.pressedIndex = -1
 
             if (dock.dragIndex < 0) {
                 const hit = candidate

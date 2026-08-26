@@ -3,10 +3,16 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Aurora.Design
+import "../components"
 
-// Menu bar. Olculer macOS 27 Figma kitinden:
-// yukseklik 34, ic padding 10/5, item 24px, radius 4, item padding 9,
-// gruplar arasi 10, metin SF Pro 13/590 (uygulama adi 860).
+// Menu bar. Olculer Figma macOS 27 kitinin 1512px masaustu frame'inden
+// piksel piksel olculdu:
+//   bar 34 yuksek, kenar bosluk 10, item 24 yuksek, hover kapsulu TAM
+//   yuvarlak (radius 12), item ici yatay padding 10 (metin kutulari
+//   arasi olculen bosluk 20.3), metin SF Pro 13 (cap-height 9.8).
+//
+// Sag grup: Wi-Fi, arama, denetim merkezi, ardindan tarih ve saat.
+// Figma'da tarih ile saat tek ogenin icinde ve aralari 6px.
 PanelWindow {
     id: bar
 
@@ -53,15 +59,33 @@ PanelWindow {
         }
     }
 
+    // Durum ikonu ogesi: metin yerine vektor ikon tasir.
+    component BarIconItem: Rectangle {
+        id: iconItem
+
+        property string kind: "wifi"
+        signal activated
+
+        implicitWidth:  glyph.implicitWidth + Tokens.size.barItemPadH * 2
+        implicitHeight: Tokens.size.barItemH
+
+        radius: Tokens.size.barItemRadius
+        color: iconHover.hovered ? Tokens.color.barSel : "transparent"
+
+        BarIcons {
+            id: glyph
+            anchors.centerIn: parent
+            kind: iconItem.kind
+            color: Tokens.color.barText
+        }
+
+        HoverHandler { id: iconHover }
+        TapHandler { onTapped: iconItem.activated() }
+    }
+
     Rectangle {
         anchors.fill: parent
         color: Tokens.color.glass
-
-        Rectangle {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 1
-            color: Tokens.color.glassBorder
-        }
 
         RowLayout {
             anchors {
@@ -74,40 +98,51 @@ PanelWindow {
             spacing: 0
 
             // Apple menusu
-            BarItem {
-                text: ""
-                weight: Tokens.font.weightRegular
-            }
+            BarIconItem { kind: "apple" }
 
-            // Aktif uygulama adi
+            // Aktif uygulama adi. Figma'daki "Finder" 41.3px olculdu;
+            // render karsilastirmasinda Bold -2.7%, Heavy +1.5% - kit
+            // yorumundaki 860 agirligiyla uyumlu, Bold en yakin standart.
             BarItem {
                 // TODO: aktif pencere adi - KWin toplevel takibi gerekiyor
                 text: "Aurora"
                 weight: Tokens.font.weightBold
             }
 
-            Item { Layout.fillWidth: true }
-
-            // Sag grup: durum ogeleri
-            RowLayout {
-                spacing: Tokens.size.barTrailGap
-                Layout.rightMargin: Tokens.size.barItemPadH
-
-                // TODO: Wi-Fi, ses, batarya, Control Center ikonlari
+            // Uygulama menuleri. Figma: File, Edit, View, Item, Window, Help
+            Repeater {
+                model: ["File", "Edit", "View", "Item", "Window", "Help"]
 
                 BarItem {
-                    id: clock
-                    text: ""
-                    weight: Tokens.font.weightMedium
-                    interactive: false
+                    required property string modelData
+                    text: modelData
+                    weight: Tokens.font.weightRegular
+                }
+            }
 
-                    Timer {
-                        interval: 1000
-                        running:  true
-                        repeat:   true
-                        triggeredOnStart: true
-                        onTriggered: clock.text =
-                            Qt.formatDateTime(new Date(), "ddd d MMM  HH:mm")
+            Item { Layout.fillWidth: true }
+
+            // Sag grup: durum ikonlari ve saat
+            BarIconItem { kind: "wifi" }
+            BarIconItem { kind: "search" }
+            BarIconItem { kind: "control" }
+
+            // Tarih ve saat: Figma'da tek oge, aralarinda 6px.
+            BarItem {
+                id: clock
+                weight: Tokens.font.weightMedium
+                interactive: false
+
+                Timer {
+                    interval: 1000
+                    running:  true
+                    repeat:   true
+                    triggeredOnStart: true
+                    onTriggered: {
+                        const now = new Date()
+                        clock.text = Qt.formatDateTime(now, "ddd d MMM")
+                                   + "  "
+                                   + Qt.formatDateTime(now, "HH:mm")
                     }
                 }
             }
