@@ -10,4 +10,4 @@ exec dbus-run-session -- kwin_wayland \
     --width 1600 --height 900 \
     --socket "$WAYLAND_DISPLAY_NESTED" \
     --no-lockscreen \
-    -- "$ROOT/scripts/_session_once.sh"
+    -- "$ROOT/scripts/_session.sh"

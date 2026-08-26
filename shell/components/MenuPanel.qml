@@ -79,7 +79,8 @@ Item {
 
     readonly property real gw:  panelW
     readonly property real gh:  panelH
-    readonly property real gr:  Tokens.radius.lg
+    // Figma macOS 27: menu konteyner radius 12
+    readonly property real gr:  Tokens.size.menuRadius
     readonly property real gah: arrowH
     readonly property real gaw: gah * 2.4
     readonly property real gar: Tokens.size.menuArrowRadius
@@ -319,7 +320,7 @@ Item {
                         anchors.fill: parent
                         anchors.leftMargin: Tokens.size.menuHiliteInset
                         anchors.rightMargin: Tokens.size.menuHiliteInset
-                        radius: Tokens.radius.lg - Tokens.size.menuHiliteInset
+                        radius: Tokens.size.menuRowRadius
                         color: Tokens.color.accent
                         visible: row.clickable && ma.containsMouse
                     }
@@ -380,9 +381,9 @@ Item {
                              : ma.containsMouse ? "white"
                              : Tokens.color.text
                         font {
-                            family:    Tokens.font.pick(Tokens.font.body)
-                            pixelSize: Tokens.font.body
-                            letterSpacing: Tokens.font.tracking(Tokens.font.body)
+                            family:    Tokens.font.pick(Tokens.size.menuFontSize)
+                            pixelSize: Tokens.size.menuFontSize
+                            letterSpacing: Tokens.font.tracking(Tokens.size.menuFontSize)
                         }
                     }
 

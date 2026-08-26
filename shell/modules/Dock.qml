@@ -880,8 +880,9 @@ PanelWindow {
             }
         ]
 
-        width:  text.implicitWidth + Tokens.space.md * 2
-        height: text.implicitHeight + Tokens.space.sm * 2 + arrowH
+        // Figma: 49x18 kutu, metin 37x13 -> yatay 6, dikey 2.5
+        width:  text.implicitWidth  + Tokens.size.tipPadH * 2
+        height: text.implicitHeight + Tokens.size.tipPadV * 2 + arrowH
 
         readonly property Item icon:
             dock.hoverIndex >= 0 ? icons.itemAt(dock.hoverIndex) : null
@@ -971,13 +972,13 @@ PanelWindow {
 
             readonly property real w: tip.width
             readonly property real h: tip.height - tip.arrowH
-            readonly property real r: Tokens.radius.md
+            readonly property real r: Tokens.size.tipRadius
             readonly property real aw: tip.arrowH * 2
             readonly property real ah: tip.arrowH
             readonly property real ax: (w - aw) / 2
 
             ShapePath {
-                strokeWidth: 1
+                strokeWidth: Tokens.size.tipBorderW
                 strokeColor: Tokens.color.tipBorder
                 fillColor: Tokens.color.tipBg
                 joinStyle: ShapePath.RoundJoin
@@ -1020,11 +1021,11 @@ PanelWindow {
                  ? tip.arrowH + (tip.height - tip.arrowH - implicitHeight) / 2
                  : (tip.height - tip.arrowH - implicitHeight) / 2
             text: tip.label
-            color: Tokens.color.text
+            color: Tokens.color.tipText
             font {
-                family:    Tokens.font.pick(Tokens.font.body)
-                pixelSize: Tokens.font.body
-                letterSpacing: Tokens.font.tracking(Tokens.font.body)
+                family:    Tokens.font.pick(Tokens.size.tipFontSize)
+                pixelSize: Tokens.size.tipFontSize
+                letterSpacing: Tokens.font.tracking(Tokens.size.tipFontSize)
                 weight:    Tokens.font.weightMedium
             }
         }

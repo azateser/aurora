@@ -36,8 +36,10 @@ QtObject {
         readonly property color textTertiary:  Qt.rgba(root.color.text.r, root.color.text.g,
                                                        root.color.text.b, 0.35)
 
-        readonly property color accent:      "#0a84ff"
+        // Figma macOS 27 kiti
+        readonly property color accent:      "#0088ff"
         readonly property color accentHover: "#409cff"
+        readonly property color destructive: "#ff383c"
 
         readonly property color positive: "#30d158"
         readonly property color warning:  "#ffd60a"
@@ -46,10 +48,25 @@ QtObject {
         readonly property color separator: Qt.rgba(root.color.text.r, root.color.text.g,
                                                    root.color.text.b, 0.12)
 
-        readonly property color tipBg:     root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.96)
-                                                     : Qt.rgba(1, 1, 1, 0.96)
-        readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.12)
-                                                     : Qt.rgba(0, 0, 0, 0.10)
+        // Figma: dark = siyah %50 uzerine blur; light = #ececec %88.
+        // Kenarlik yalnizca dark'ta var (beyaz %15, 0.6px).
+        readonly property color tipBg:     root.dark ? Qt.rgba(0, 0, 0, 0.50)
+                                                     : Qt.rgba(0.925, 0.925, 0.925, 0.88)
+        readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.15)
+                                                     : Qt.rgba(1, 1, 1, 0.00)
+        readonly property color tipText:   root.dark ? Qt.rgba(0.961, 0.961, 0.961, 1)
+                                                     : Qt.rgba(0.102, 0.102, 0.102, 1)
+
+        // Figma: menu bar metni light'ta siyah %85, dark'ta beyaz
+        readonly property color barText:    root.dark ? Qt.rgba(1, 1, 1, 1.00)
+                                                      : Qt.rgba(0, 0, 0, 0.85)
+        readonly property color barSel:     root.dark ? Qt.rgba(1, 1, 1, 0.08)
+                                                      : Qt.rgba(0, 0, 0, 0.08)
+
+        readonly property color btnBg:      root.dark ? Qt.rgba(1, 1, 1, 0.08)
+                                                      : Qt.rgba(0, 0, 0, 0.08)
+        readonly property color btnText:    root.dark ? Qt.rgba(1, 1, 1, 0.85)
+                                                      : Qt.rgba(0, 0, 0, 0.85)
 
         readonly property color menuBg:        root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.93)
                                                          : Qt.rgba(1, 1, 1, 0.95)
@@ -185,18 +202,30 @@ QtObject {
     }
 
     readonly property QtObject size: QtObject {
-        readonly property int barHeight:    28
+        // Figma macOS 27 menu bar: 34px, ic padding 10/5, item 24px yuksek,
+        // radius 4, item ici padding 9, metin SF Pro 13/590 (app adi 860).
+        readonly property int barHeight:      34
+        readonly property int barPadH:        10
+        readonly property int barPadV:         5
+        readonly property int barItemH:       24
+        readonly property int barItemRadius:   4
+        readonly property int barItemPadH:     9
+        readonly property int barItemGap:     10
+        readonly property int barFontSize:    13
+        readonly property int barTrailGap:     8
 
         readonly property int  dockIcon:       50
         readonly property int  dockIconMax:    93
         readonly property real dockIconRadius:  0.2364
         readonly property real dockIconInset:   0.72
         readonly property real dockMacIconScale: 1.22
-        readonly property real dockPlateRadius: 0.5091
-        readonly property real dockPadYK:      2.1213
-        readonly property real dockGapK:      2.2627
-        readonly property real dockPadK:      2.1213
-        readonly property real dockSplitGapK: 2.5456
+        // Olculer macOS 27 Figma kitinden (36px ikon referansi) turetildi.
+        // Plate: 1152x55, radius 15, padding 8, ikon araligi 9.
+        readonly property real dockPlateRadius: 0.2727   // 15/55
+        readonly property real dockPadYK:      1.3333    // 8/36 * sqrt(36)
+        readonly property real dockGapK:       1.5000    // 9/36 * sqrt(36)
+        readonly property real dockPadK:       1.3333    // 8/36 * sqrt(36)
+        readonly property real dockSplitGapK:  1.8333    // 11/36 * sqrt(36)
         readonly property real dockReachIcons:    2.8000
         // Duz bolge 0: tepe tek noktadir. Genis duz bolge iki komsu ikonu
         // ayni anda maksimuma sokuyor; yavas harekette biri cikarken digeri
@@ -204,9 +233,19 @@ QtObject {
         readonly property real dockFlatZone:      0.0000
         readonly property real dockCurve:         1.00
         readonly property real dockFallbackScale: 0.52
+        // Figma: nokta 4px cap, ikondan 3px asagida (36px ikon icin)
+        readonly property real dockDotK:       0.1111    // 4/36
         readonly property int  dockDot:        4
-        readonly property int  dockDotGap:     6
+        readonly property real dockDotGapK:    0.0833    // 3/36
+        readonly property int  dockDotGap:     3
         readonly property int  dockTileShadowSpread: 2
+        // Figma tooltip: 49x18, metin SF Pro 11px/lh13 -> yatay 6, dikey 2.5
+        readonly property int  tipPadH:       6
+        readonly property real tipPadV:       2.5
+        readonly property int  tipRadius:     4
+        readonly property real tipBorderW:    0.6
+        readonly property int  tipFontSize:   11
+        readonly property int  tipLineHeight: 13
         readonly property int  dockTipGap:    12
         readonly property int  dockTipArrow:  6
         readonly property int  dockTipRise:   10
@@ -215,12 +254,25 @@ QtObject {
         readonly property int  dockDotBand:    15
 
         readonly property int  menuMinWidth:  190
-        readonly property int  menuRowHeight:  26
+        // Figma macOS 27: item 24px, hover radius 8, sembol-etiket araligi 8,
+        // metin SF Pro 13/510 lh 15.5, konteyner radius 12, dikey padding 5.
+        // Figma buton: 24px yukseklik, radius 6, yatay padding 16,
+        // metin SF Pro 13/510 lh 16. Bordered zemin siyah %8.
+        readonly property int  btnHeight:      24
+        readonly property int  btnRadius:       6
+        readonly property int  btnPadH:        16
+        readonly property int  btnFontSize:    13
+
+        readonly property int  menuRowHeight:  24
+        readonly property int  menuRowRadius:   8
+        readonly property int  menuItemGap:     8
+        readonly property int  menuRadius:     12
+        readonly property int  menuFontSize:   13
         readonly property int  menuMaxRows:     9
         readonly property int  menuMaxWidth:  260
         readonly property int  menuSubWidth:  220
         readonly property int  menuPadX:       12
-        readonly property int  menuPadY:        6
+        readonly property int  menuPadY:        5
         readonly property int  menuSepGap:     11
         readonly property int  menuRise:       10
         readonly property real menuShrink:   0.70
