@@ -197,8 +197,11 @@ QtObject {
         readonly property real dockGapK:      2.2627
         readonly property real dockPadK:      2.1213
         readonly property real dockSplitGapK: 2.5456
-        readonly property real dockReachIcons:    1.8000
-        readonly property real dockFlatZone:      0.5000
+        readonly property real dockReachIcons:    2.8000
+        // Duz bolge 0: tepe tek noktadir. Genis duz bolge iki komsu ikonu
+        // ayni anda maksimuma sokuyor; yavas harekette biri cikarken digeri
+        // dusuyor ve "bir buyuyup bir kuculme" olusuyor.
+        readonly property real dockFlatZone:      0.0000
         readonly property real dockCurve:         1.00
         readonly property real dockFallbackScale: 0.52
         readonly property int  dockDot:        4

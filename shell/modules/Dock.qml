@@ -696,24 +696,35 @@ PanelWindow {
 
                 Item {
                     id: tile
-                    anchors.fill: parent
+
+                    // SABIT boyut + GPU scale. width/height'i her frame
+                    // degistirmek Qt'yi dokuyu yeniden olceklemeye zorluyor;
+                    // sonuc ikonun boyu duzgun aksa bile titrek gorunuyor.
+                    // Transform ile doku bir kez yuklenir, sadece olceklenir.
+                    width:  dock.iconMax
+                    height: dock.iconMax
+                    x: (parent.width  - width)  / 2
+                       + (dock.vert ? (near ? jump : -jump) : 0)
+                    y: (parent.height - height) / 2
+                       + (dock.vert ? 0 : (near ? jump : -jump))
 
                     readonly property real jump: slot.bounce * Tokens.size.dockBounce
                     readonly property bool near: dock.atTop || dock.atLeft
 
-                    anchors.leftMargin:   dock.vert ? (near ?  jump : -jump) : 0
-                    anchors.rightMargin:  dock.vert ? (near ? -jump :  jump) : 0
-                    anchors.topMargin:    dock.vert ? 0 : (near ?  jump : -jump)
-                    anchors.bottomMargin: dock.vert ? 0 : (near ? -jump :  jump)
-
                     readonly property bool bare:
                         slot.modelData.macIcon === true
 
-                    scale: dock.dropTarget === slot.index ? 1.12 : 1.0
-                    Behavior on scale {
+                    // Buyume dogrudan (dalga zaten yumusak), drop vurgusu
+                    // ayri bir carpan olarak animasyonlu.
+                    property real dropScale:
+                        dock.dropTarget === slot.index ? 1.12 : 1.0
+                    Behavior on dropScale {
                         NumberAnimation { duration: 120
                                           easing.type: Easing.OutCubic }
                     }
+
+                    transformOrigin: Item.Center
+                    scale: (slot.size / dock.iconMax) * dropScale
 
                     Image {
                         anchors.fill: parent
@@ -722,7 +733,7 @@ PanelWindow {
                         sourceSize.width: 256
                         sourceSize.height: 256
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
@@ -740,7 +751,7 @@ PanelWindow {
                         sourceSize.width: 256
                         sourceSize.height: 256
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
