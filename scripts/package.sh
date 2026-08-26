@@ -23,6 +23,8 @@ cp "$ROOT/LICENSE" "$ROOT/README.md" "$STAGE/"
 
 # --- drop what isn't needed ---------------------------------------------
 rm -rf "$STAGE/assets/icons-1024"
+# Duvar kagitlari 13MB ve bu surumde Wallpaper kapali (bkz. shell.qml).
+rm -rf "$STAGE/assets/wallpapers"
 rm -f  "$STAGE/helper/aurora-minimize-target"          # built on the user's machine
 rm -f  "$STAGE/helper"/*-client-protocol.h "$STAGE/helper"/*-protocol.c
 rm -f  "$STAGE/shell/shell.qml"                        # full shell not ready yet
