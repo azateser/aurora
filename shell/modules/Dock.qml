@@ -597,9 +597,10 @@ PanelWindow {
             }
         }
 
+        // Figma: 1px genislik, ikon yuksekligi kadar (36/36), #404040
         Rectangle {
             width: 1
-            height: dock.base + Tokens.size.dockDotBand * 0.6
+            height: dock.base
             visible: dock.splitAt > 0 && dock.splitAt < dock.apps.length
             x: {
                 const i = Math.max(1, Math.min(dock.apps.length - 1, dock.splitAt))

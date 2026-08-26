@@ -48,10 +48,11 @@ QtObject {
         readonly property color separator: Qt.rgba(root.color.text.r, root.color.text.g,
                                                    root.color.text.b, 0.12)
 
-        // Figma: dark = siyah %50 uzerine blur; light = #ececec %88.
-        // Kenarlik yalnizca dark'ta var (beyaz %15, 0.6px).
-        readonly property color tipBg:     root.dark ? Qt.rgba(0, 0, 0, 0.50)
-                                                     : Qt.rgba(0.925, 0.925, 0.925, 0.88)
+        // Figma: dark = siyah %50 + blur 60; light = #ececec %88 + blur.
+        // Arkaplan blur'u olmadigi icin opaklik telafi ediliyor - aksi
+        // halde tooltip duvar kagidinin uzerinde okunmuyor.
+        readonly property color tipBg:     root.dark ? Qt.rgba(0.11, 0.11, 0.12, 0.92)
+                                                     : Qt.rgba(0.925, 0.925, 0.925, 0.95)
         readonly property color tipBorder: root.dark ? Qt.rgba(1, 1, 1, 0.15)
                                                      : Qt.rgba(1, 1, 1, 0.00)
         readonly property color tipText:   root.dark ? Qt.rgba(0.961, 0.961, 0.961, 1)
@@ -241,7 +242,7 @@ QtObject {
         readonly property int  dockTileShadowSpread: 2
         // Figma tooltip: 49x18, metin SF Pro 11px/lh13 -> yatay 6, dikey 2.5
         readonly property int  tipPadH:       6
-        readonly property real tipPadV:       2.5
+        readonly property real tipPadV:       3.5
         readonly property int  tipRadius:     4
         readonly property real tipBorderW:    0.6
         readonly property int  tipFontSize:   11
