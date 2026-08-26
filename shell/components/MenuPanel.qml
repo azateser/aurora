@@ -123,7 +123,7 @@ Item {
 
         ShapePath {
             strokeWidth: 1
-            strokeColor: Tokens.color.glassBorder
+            strokeColor: Tokens.color.menuBorder
             fillColor: Tokens.color.menuBg
             joinStyle: ShapePath.RoundJoin
             capStyle: ShapePath.RoundCap
@@ -293,25 +293,42 @@ Item {
                     required property int index
 
                     readonly property bool isSep: modelData.kind === "separator"
+                    readonly property bool isHeader: modelData.kind === "header"
                     readonly property bool clickable:
-                        !isSep && modelData.enabled !== false
+                        !isSep && !isHeader && modelData.enabled !== false
+
+                    readonly property string shortcut: modelData.shortcut || ""
+                    readonly property bool hasCheck: modelData.checked === true
+                    readonly property bool hasWin:   modelData.window === true
 
                     readonly property real contentWidth:
                         isSep ? 0
-                              : label.implicitWidth + Tokens.size.menuPadX * 2
-                                + (modelData.submenu ? 24 : 0) + 18
-                                + (modelData.window === true
-                                     ? Tokens.size.menuGlyph + Tokens.size.menuItemGap : 0)
+                        : isHeader
+                          ? Tokens.size.menuHeaderInset + label.implicitWidth
+                            + Tokens.size.menuPadX
+                          : (modelData.window === true
+                               ? Tokens.size.menuLabelX
+                               : Tokens.size.menuSymbolX)
+                            + label.implicitWidth + Tokens.size.menuPadX
+                            + (shortcut !== ""
+                                 ? shortcutText.implicitWidth
+                                   + Tokens.size.menuItemGap * 2 : 0)
+                            + (modelData.submenu
+                                 ? Tokens.size.menuChevronSize
+                                   + Tokens.size.menuItemGap : 0)
 
                     width: content.width
                     height: isSep ? Tokens.size.menuSepGap
-                                  : Tokens.size.menuRowHeight
+                          : isHeader ? Tokens.size.menuHeaderH
+                          : Tokens.size.menuRowHeight
 
+                    // Figma: 11px blok icinde ortali 1px cizgi, kenardan
+                    // kenara (223/244 -> panel genisligi eksi govde padding)
                     Rectangle {
                         visible: row.isSep
                         anchors.verticalCenter: parent.verticalCenter
-                        x: Tokens.size.menuHiliteInset
-                        width: parent.width - Tokens.size.menuHiliteInset * 2
+                        x: 0
+                        width: parent.width
                         height: 1
                         color: Tokens.color.menuSeparator
                     }
@@ -321,16 +338,17 @@ Item {
                         anchors.leftMargin: Tokens.size.menuHiliteInset
                         anchors.rightMargin: Tokens.size.menuHiliteInset
                         radius: Tokens.size.menuRowRadius
-                        color: Tokens.color.accent
+                        color: Tokens.color.menuHilite
                         visible: row.clickable && ma.containsMouse
                     }
 
                     Image {
-                        visible: row.modelData.checked === true
-                        x: Tokens.size.menuPadX - 1
+                        id: checkGlyph
+                        x: Tokens.size.menuCheckX
                         anchors.verticalCenter: parent.verticalCenter
-                        width:  Tokens.size.menuGlyph
-                        height: Tokens.size.menuGlyph
+                        // Figma: check 10px/700
+                        width:  Tokens.size.menuCheckSize
+                        height: Tokens.size.menuCheckSize
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
@@ -338,18 +356,40 @@ Item {
                         sourceSize.height: Tokens.size.menuGlyph * 4
                         source: "file://" + Quickshell.shellDir
                                 + "/../assets/glyphs/checkmark.png"
+                        visible: row.hasCheck && !ma.containsMouse
+
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: ma.containsMouse
-                                ? "#ffffff" : Tokens.color.text
+                            colorizationColor: row.clickable
+                                ? Tokens.color.menuLabel
+                                : Tokens.color.menuDisabled
                         }
+                    }
+
+                    // Hover durumu ayri bir kopya: layer.effect'in rengi
+                    // calisma aninda degistirmesi bu Qt surumunde
+                    // guvenilir degil, bu yuzden iki sabit kopya.
+                    Image {
+                        visible: row.hasCheck && ma.containsMouse
+                        x: checkGlyph.x
+                        anchors.verticalCenter: parent.verticalCenter
+                        width:  checkGlyph.width
+                        height: checkGlyph.height
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        sourceSize.width:  Tokens.size.menuGlyph * 4
+                        sourceSize.height: Tokens.size.menuGlyph * 4
+                        // Glyph siyah pikseller iceriyor; colorization
+                        // siyahi beyaza cevirmiyor, bu yuzden hazir beyaz
+                        // kopya kullaniliyor.
+                        source: "file://" + Quickshell.shellDir
+                                + "/../assets/glyphs/checkmark-white.png"
                     }
 
                     Image {
                         id: winGlyph
-                        visible: row.modelData.window === true
-                        x: Tokens.size.menuPadX + 15
+                        x: Tokens.size.menuSymbolX
                         anchors.verticalCenter: parent.verticalCenter
                         width:  Tokens.size.menuGlyph
                         height: Tokens.size.menuGlyph
@@ -360,26 +400,70 @@ Item {
                         sourceSize.height: Tokens.size.menuGlyph * 4
                         source: "file://" + Quickshell.shellDir
                                 + "/../assets/glyphs/macwindow.png"
+                        visible: row.hasWin && !ma.containsMouse
+
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: ma.containsMouse
-                                ? "#ffffff" : Tokens.color.text
+                            colorizationColor: row.clickable
+                                ? Tokens.color.menuLabel
+                                : Tokens.color.menuDisabled
                         }
+                    }
+
+                    Image {
+                        visible: row.hasWin && ma.containsMouse
+                        x: winGlyph.x
+                        anchors.verticalCenter: parent.verticalCenter
+                        width:  winGlyph.width
+                        height: winGlyph.height
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        sourceSize.width:  Tokens.size.menuGlyph * 4
+                        sourceSize.height: Tokens.size.menuGlyph * 4
+                        source: "file://" + Quickshell.shellDir
+                                + "/../assets/glyphs/macwindow-white.png"
                     }
 
                     Text {
                         id: label
                         visible: !row.isSep
-                        x: Tokens.size.menuPadX + 18
-                             + (row.modelData.window === true
-                                  ? winGlyph.width + Tokens.size.menuItemGap : 0)
+                        x: row.isHeader
+                             ? Tokens.size.menuHeaderInset
+                             : row.modelData.window === true
+                                 ? Tokens.size.menuLabelX
+                                 : Tokens.size.menuSymbolX
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label || ""
                         elide: Text.ElideRight
-                        color: !row.clickable ? Tokens.color.textTertiary
-                             : ma.containsMouse ? "white"
-                             : Tokens.color.text
+                        color: row.isHeader ? Tokens.color.menuHeader
+                             : !row.clickable ? Tokens.color.textTertiary
+                             : ma.containsMouse ? Tokens.color.menuHiliteText
+                             : Tokens.color.menuLabel
+                        font {
+                            family:    Tokens.font.pick(Tokens.size.menuFontSize)
+                            pixelSize: Tokens.size.menuFontSize
+                            letterSpacing: Tokens.font.tracking(Tokens.size.menuFontSize)
+                            // Figma Headers: 13/700
+                            weight:    row.isHeader ? Tokens.font.weightBold
+                                                    : Tokens.font.weightRegular
+                        }
+                    }
+
+                    // Figma _Shortcuts: 13/510, #bfbfbf, hover+key'de beyaz
+                    Text {
+                        id: shortcutText
+                        visible: row.shortcut !== "" && !row.isHeader
+                        anchors.right: parent.right
+                        anchors.rightMargin: Tokens.size.menuPadX
+                             + (row.modelData.submenu
+                                  ? Tokens.size.menuChevronSize
+                                    + Tokens.size.menuItemGap : 0)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.shortcut
+                        color: !row.clickable ? Tokens.color.menuDisabled
+                             : ma.containsMouse ? Tokens.color.menuHiliteText
+                             : Tokens.color.menuShortcut
                         font {
                             family:    Tokens.font.pick(Tokens.size.menuFontSize)
                             pixelSize: Tokens.size.menuFontSize
@@ -387,36 +471,42 @@ Item {
                         }
                     }
 
+                    // Figma: chevron SF Symbols 13px/700
                     Text {
                         visible: !!row.modelData.submenu
                         anchors.right: parent.right
                         anchors.rightMargin: Tokens.size.menuPadX
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "›"
-                        color: ma.containsMouse ? "white"
-                                                : Tokens.color.textSecondary
+                        text: "\u203A"
+                        color: !row.clickable ? Tokens.color.menuDisabled
+                             : ma.containsMouse ? Tokens.color.menuHiliteText
+                             : Tokens.color.menuLabel
                         font {
-                            family:    Tokens.font.pick(Tokens.size.menuFontSize)
-                            pixelSize: Tokens.size.menuFontSize
-                            letterSpacing: Tokens.font.tracking(Tokens.size.menuFontSize)
+                            family:    Tokens.font.pick(Tokens.size.menuChevronSize)
+                            pixelSize: Tokens.size.menuChevronSize
+                            weight:    Tokens.font.weightBold
                         }
                     }
 
+                    // Devre disi satirlar da fare olayi almalidir: aksi halde
+                    // ustlerine gelindiginde acik alt menu kapanmaz ve onceki
+                    // satirin vurgusu takili kalir. Tiklama ayrica engellenir.
                     MouseArea {
                         id: ma
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: row.clickable
+                        enabled: !row.isSep
                         acceptedButtons: Qt.LeftButton
 
                         onEntered: {
-                            if (row.modelData.submenu)
+                            if (row.clickable && row.modelData.submenu)
                                 root.submenuRequested(row.modelData, row.y)
                             else
                                 root.submenuDismissed()
                         }
 
                         onClicked: {
+                            if (!row.clickable) return
                             if (row.modelData.submenu) return
                             root.triggered(row.modelData)
                         }

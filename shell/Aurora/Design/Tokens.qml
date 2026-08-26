@@ -13,19 +13,22 @@ QtObject {
     // girer - boylece arayuz her ekranda ayni fiziksel boyutta gorunur.
     property real uiScale: 1.0
 
-    // Referans yogunluk: Figma kitindeki olculerin varsaydigi ekran.
-    readonly property real refDpi: 110
+    // Figma kitinin referans ekrani: frame 1512x982 mantiksal, 3024x1964
+    // fiziksel -> MacBook Pro 14", 2x Retina. Mantiksal yogunluk 127 dpi
+    // (fiziksel 254). Kitteki tum px degerleri bu ekrana gore.
+    readonly property real refDpi: 127
 
+    // Bir ekranda arayuzun Figma'daki FIZIKSEL boyutta gorunmesi icin
+    // gereken carpan. Ekran seyrekse (dusuk dpi) buyutur, yogunsa kucultur.
     function scaleFor(screen) {
         if (!screen) return 1.0
-        // logicalPixelDensity px/mm cinsinden; dpi'ya cevir.
+        // Mantiksal yogunluk: compositor olcegi uygulanmis hali.
         const dpi = screen.logicalPixelDensity * 25.4
         if (!(dpi > 0)) return 1.0
-        // Yumusak: yalnizca %15'ten fazla sapmada duzelt, ve
-        // 0.8-1.5 arasina sikistir - aksi halde yazi okunmaz olur.
-        const raw = dpi / root.refDpi
-        if (raw > 0.85 && raw < 1.15) return 1.0
-        return Math.max(0.8, Math.min(1.5, raw))
+        // Okunabilirlik icin sinirla; ceyrek adimlara yuvarla ki
+        // yarim piksel kaymasi olmasin.
+        const raw = Math.max(0.75, Math.min(2.0, root.refDpi / dpi))
+        return Math.round(raw * 4) / 4
     }
 
     // Bir tasarim px'ini ekran px'ine cevirir. Yarim piksel kaymalarini
@@ -106,12 +109,35 @@ QtObject {
         readonly property color btnText:    root.dark ? Qt.rgba(1, 1, 1, 0.85)
                                                       : Qt.rgba(0, 0, 0, 0.85)
 
-        readonly property color menuBg:        root.dark ? Qt.rgba(0.16, 0.16, 0.17, 0.93)
-                                                         : Qt.rgba(1, 1, 1, 0.95)
-        readonly property color menuBorder:    root.dark ? Qt.rgba(1, 1, 1, 0.12)
-                                                         : Qt.rgba(0, 0, 0, 0.12)
-        readonly property color menuSeparator: root.dark ? Qt.rgba(1, 1, 1, 0.10)
-                                                         : Qt.rgba(0, 0, 0, 0.10)
+        // Figma: #d9d9d9 @0.55 (LUMINOSITY) + #d9d9d9 @0.4 ustuste ->
+        // duz karsiligi asagidaki. Blur olmadigi icin opaklik biraz yuksek.
+        readonly property color menuBg:        root.dark ? Qt.rgba(0.15, 0.15, 0.16, 0.94)
+                                                         : Qt.rgba(0.851, 0.851, 0.851, 0.94)
+        // Figma: #dbdbdb 1px cevre aydinlatma (uc yonlu drop shadow)
+        readonly property color menuBorder:    root.dark ? Qt.rgba(1, 1, 1, 0.14)
+                                                         : Qt.rgba(0.859, 0.859, 0.859, 1)
+        // Figma Separators: 1px, #e6e6e6, 11px blok icinde ortali
+        readonly property color menuSeparator: root.dark ? Qt.rgba(1, 1, 1, 0.12)
+                                                         : "#e6e6e6"
+
+        // Figma Menu Items iki ayri hover state tanimlar:
+        //   Hover        - fare ustunde, menu klavye odaginda degil: #e6e6e6
+        //   Hover + Key  - menu aktif (tiklanarak acilmis): #0069f9
+        // Aurora menuleri tiklanarak acildigi icin varsayilan Hover+Key.
+        readonly property color menuHilite:     "#0069f9"
+        readonly property color menuHiliteText: "#ffffff"
+
+        // Fare ustunde ama menu pasifken (ileride klavye gezinmesi icin)
+        readonly property color menuHoverIdle:     root.dark ? Qt.rgba(1, 1, 1, 0.13)
+                                                             : "#e6e6e6"
+        readonly property color menuHoverIdleText: root.dark ? "#ffffff" : "#1a1a1a"
+
+        // Figma: etiket #1a1a1a, devre disi #bfbfbf, kisayol #bfbfbf
+        readonly property color menuLabel:    root.dark ? "#ffffff" : "#1a1a1a"
+        readonly property color menuDisabled: "#bfbfbf"
+        readonly property color menuShortcut: "#bfbfbf"
+        // Figma Headers: 13/700, #727272, padding 5/4, inset 20
+        readonly property color menuHeader:   "#727272"
 
         readonly property color tileTop:    root.dark ? "#3a3a3c" : "#ffffff"
         readonly property color tileBottom: root.dark ? "#2c2c2e" : "#ececec"
@@ -256,14 +282,18 @@ QtObject {
         readonly property int  dockIconMax:    root.px(93)
         readonly property real dockIconRadius:  0.2364
         readonly property real dockIconInset:   0.72
-        readonly property real dockMacIconScale: 1.22
-        // Olculer macOS 27 Figma kitinden (36px ikon referansi) turetildi.
-        // Plate: 1152x55, radius 15, padding 8, ikon araligi 9.
+        // Figma: ikon 36px, hucre 36px -> tasma yok. Onceki 1.22 degeri
+        // kenar bosluklu ikonlar icindi; kit ikonlari kenardan kenara dolu.
+        readonly property real dockMacIconScale: 1.00
+        // Olculer macOS 27 Figma kitinden (36px ikon referansi).
+        // Plate 1152x55, radius 15, padding 8, ikon araligi 9, ayrac 11.
+        // Bosluklar ikon boyutuyla DOGRUSAL olcekler - sqrt kullanmak
+        // buyuk ikonlarda boslugu Figma'nin %70'ine dusuruyordu.
         readonly property real dockPlateRadius: 0.2727   // 15/55
-        readonly property real dockPadYK:      1.3333    // 8/36 * sqrt(36)
-        readonly property real dockGapK:       1.5000    // 9/36 * sqrt(36)
-        readonly property real dockPadK:       1.3333    // 8/36 * sqrt(36)
-        readonly property real dockSplitGapK:  1.8333    // 11/36 * sqrt(36)
+        readonly property real dockPadYK:      0.2222    //  8/36
+        readonly property real dockGapK:       0.2500    //  9/36
+        readonly property real dockPadK:       0.2222    //  8/36
+        readonly property real dockSplitGapK:  0.3056    // 11/36
         readonly property real dockReachIcons:    2.8000
         // Duz bolge 0: tepe tek noktadir. Genis duz bolge iki komsu ikonu
         // ayni anda maksimuma sokuyor; yavas harekette biri cikarken digeri
@@ -318,6 +348,26 @@ QtObject {
         readonly property int  menuSideGap:    root.px(58)
         readonly property int  menuArrow:       root.px(7)
         readonly property int  menuGlyph:      root.px(12)
+        // Figma: chevron 13/700, check 10/700, sembol 18x16, kisayol 12x16
+        readonly property int  menuChevronSize: root.px(13)
+        // Figma satir yerlesimi (padL 12, gap 8):
+        //   check    x=12  (4px alan, glyph 12px tasar)
+        //   sembol   x=24  (12x24)
+        //   etiket   x=44
+        //   kisayol  sagdan, blok 25px
+        readonly property int  menuCheckX:     root.px(12)
+        readonly property int  menuSymbolX:    root.px(24)
+        readonly property int  menuLabelX:     root.px(44)
+        // Figma Headers 100x25: padT 5, padB 4, inset 20; metin 13/700
+        readonly property int  menuHeaderH:      root.px(25)
+        readonly property int  menuHeaderPadT:   root.px(5)
+        readonly property int  menuHeaderPadB:   root.px(4)
+        readonly property int  menuHeaderInset:  root.px(20)
+        // Figma _Shortcuts: her tus 12x16, aralik 1
+        readonly property int  menuShortcutW:    root.px(12)
+        readonly property int  menuShortcutGap:  root.px(1)
+        readonly property int  menuCheckSize:   root.px(10)
+        readonly property int  menuSymbolW:     root.px(18)
         readonly property real menuArrowRadius: 2.2
         readonly property int  menuHiliteInset: 5
         readonly property int  menuIconInset:  72
@@ -325,9 +375,9 @@ QtObject {
         readonly property int  menuArrowX:     root.px(28)
         readonly property int  menuSwapDelay:  90
         readonly property int  menuLeaveDelay: 2500
-        readonly property int  menuShadowBlurMax:  root.px(40)
-        readonly property int  menuShadowY:         root.px(6)
-        readonly property real menuShadowOpacity: 0.26
+        readonly property int  menuShadowBlurMax:  root.px(48)
+        readonly property int  menuShadowY:         root.px(8)
+        readonly property real menuShadowOpacity: 0.25
         readonly property int  dockSinkMs:    700
         readonly property int  dockHideMs:    260
         readonly property int  dockHideDelay: 650

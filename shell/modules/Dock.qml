@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Wayland._BackgroundEffect
 import QtQuick.Shapes
+import QtQuick.Effects
 import Aurora.Design
 import Aurora.Services
 import "../components"
@@ -222,14 +223,14 @@ PanelWindow {
 
     // Kullanici ayari tasarim px'i cinsinden; arayuz olcegi uzerine biner.
     readonly property int  base: Tokens.px(Settings.dockSize)
-    readonly property int  gap:  Math.round(Tokens.size.dockGapK * Math.sqrt(base))
-    readonly property int  pad:  Math.round(Tokens.size.dockPadK * Math.sqrt(base))
+    readonly property int  gap:  Math.round(Tokens.size.dockGapK * base)
+    readonly property int  pad:  Math.round(Tokens.size.dockPadK * base)
     readonly property bool hasSplit: splitAt > 0 && splitAt < apps.length
     readonly property int  splitGap:
-        hasSplit ? Math.round(Tokens.size.dockSplitGapK * Math.sqrt(base)) : 0
+        hasSplit ? Math.round(Tokens.size.dockSplitGapK * base) : 0
     readonly property real maxScale: dock.iconMax / dock.base
     readonly property real reach: (base + gap) * Tokens.size.dockReachIcons
-    readonly property int  padY: Math.round(Tokens.size.dockPadYK * Math.sqrt(base))
+    readonly property int  padY: Math.round(Tokens.size.dockPadYK * base)
 
     readonly property real plateWidth:
         apps.length * base + (apps.length - 1) * gap + pad * 2 + splitGap
@@ -496,6 +497,15 @@ PanelWindow {
     property int  bounceRaw: -1
 
     property int  pressedIndex: -1
+
+    // Menu kapaninca sag tik karartmasi da kalkar.
+    Connections {
+        target: menu
+        function onOpenChanged() {
+            if (!menu.open && dock.pressedIndex === dock.menuIndex)
+                dock.pressedIndex = -1
+        }
+    }
 
     property int  dropTarget: -1
 
@@ -793,11 +803,15 @@ PanelWindow {
                         }
                     }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: width * Tokens.size.dockIconRadius
-                        color: Tokens.color.iconPress
+                    // Basma karartmasi ikonun kendi seklini takip eder;
+                    // duz dikdortgen cop kutusu gibi kare olmayan
+                    // ikonlarda kose tasmasi yapiyordu.
+                    MultiEffect {
+                        anchors.fill: iconImg
+                        source: iconImg
+                        brightness: -0.45
                         opacity: slot.pressed ? 1 : 0
+                        visible: opacity > 0.01
                         Behavior on opacity {
                             NumberAnimation { duration: 90 }
                         }
@@ -1092,8 +1106,14 @@ PanelWindow {
             const hit = slotAt(lx, ly)
 
             if (e.button === Qt.RightButton) {
-                if (hit >= 0) dock.openMenu(hit)
-                else menu.open = false
+                if (hit >= 0) {
+                    // macOS: menu acikken ikon basili gorunur
+                    dock.pressedIndex = hit
+                    dock.openMenu(hit)
+                } else {
+                    menu.open = false
+                    dock.pressedIndex = -1
+                }
                 candidate = -1
                 return
             }
@@ -1194,7 +1214,10 @@ PanelWindow {
         }
 
         onReleased: (e) => {
-            dock.pressedIndex = -1
+            // Menu acikken karartma kalir (macOS davranisi); yalnizca
+            // menu kapaninca temizlenir.
+            if (!(menu.open && dock.pressedIndex === dock.menuIndex))
+                dock.pressedIndex = -1
 
             if (dock.dragIndex < 0) {
                 const hit = candidate

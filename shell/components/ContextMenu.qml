@@ -30,6 +30,10 @@ Item {
 
     onOpenChanged: if (!open) sub.open = false
 
+    // Baska bir ikona sag tiklandiginda menu zaten acik oldugu icin
+    // onOpenChanged tetiklenmez; alt menuyu model degisince de kapat.
+    onModelChanged: sub.open = false
+
     anchors.fill: parent
 
     MenuPanel {
@@ -51,10 +55,13 @@ Item {
 
         onSubmenuRequested: (entry, rowY) => {
             sub.model = entry.submenu
-            sub.flipX = root.flipX
-            sub.anchorX = root.flipX
-                ? main.x + Tokens.size.menuSubOverlap
-                : main.x + main.width - Tokens.size.menuSubOverlap
+            // Alt menu ana menunun YANINDA acilir, ustune binmez.
+            // Saga sigmiyorsa sola dogru acilir (macOS davranisi).
+            const spaceRight = root.width - (main.x + main.width)
+            const openLeft = spaceRight < sub.width + Tokens.size.menuGap
+            sub.flipX = openLeft
+            // MenuPanel: flipX ise x = anchorX - width, degilse x = anchorX.
+            sub.anchorX = openLeft ? main.x : main.x + main.width
             sub.anchorBottom = main.y + rowY + sub.height
                              + Tokens.size.menuPadY
             sub.open = true
