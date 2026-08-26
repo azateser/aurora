@@ -40,9 +40,11 @@ QtObject {
                 icon=$(grep -m1 '^Icon=' "$f" | cut -d= -f2-)
                 exe=$(grep -m1 '^Exec=' "$f" | cut -d= -f2-)
                 nodisp=$(grep -m1 '^NoDisplay=' "$f" | cut -d= -f2-)
+                cats=$(grep -m1 '^Categories=' "$f" | cut -d= -f2-)
                 [ "$nodisp" = "true" ] && continue
                 [ -z "$name" ] && continue
-                printf '%s\\t%s\\t%s\\t%s\\n' "$id" "$name" "$icon" "$exe"
+                printf '%s\\t%s\\t%s\\t%s\\t%s\\n' \\
+                       "$id" "$name" "$icon" "$exe" "$cats"
               done
             done
         `]
@@ -54,7 +56,8 @@ QtObject {
                 if (p.length < 4 || !p[0]) return
                 const e = root.entries
                 if (!e[p[0]]) {
-                    e[p[0]] = { id: p[0], name: p[1], icon: p[2], exec: p[3] }
+                    e[p[0]] = { id: p[0], name: p[1], icon: p[2], exec: p[3],
+                                categories: p[4] || "" }
                     root.entries = e
                     root.revision++
                 }
@@ -130,6 +133,65 @@ QtObject {
         return null
     }
 
+    // macOS Applications gorunumu kategorileri App Store'dan alir.
+    // Freedesktop kategorilerini o gruplara esliyoruz; eslesmeyenler
+    // "Other" (macOS 26.1'de "Utilities" bu adi aldi).
+    readonly property var categoryMap: ({
+        "AudioVideo": "Entertainment", "Audio": "Entertainment",
+        "Video": "Entertainment", "Player": "Entertainment",
+        "Music": "Entertainment", "Photography": "Photo & Video",
+        "Graphics": "Photo & Video", "Development": "Developer Tools",
+        "IDE": "Developer Tools", "TextEditor": "Developer Tools",
+        "Network": "Social", "Chat": "Social", "InstantMessaging": "Social",
+        "Email": "Productivity", "Office": "Productivity",
+        "WordProcessor": "Productivity", "Spreadsheet": "Productivity",
+        "Presentation": "Productivity", "Calendar": "Productivity",
+        "WebBrowser": "Social", "Game": "Games",
+        "System": "Utilities", "Settings": "Utilities",
+        "TerminalEmulator": "Utilities", "FileManager": "Utilities",
+        "Utility": "Utilities", "Archiving": "Utilities",
+        "Security": "Utilities", "Monitor": "Utilities",
+        "Education": "Education", "Science": "Education"
+    })
+
+    function categoryOf(entry) {
+        const raw = (entry && entry.categories) || ""
+        for (const c of raw.split(";")) {
+            const m = root.categoryMap[c.trim()]
+            if (m) return m
+        }
+        return "Other"
+    }
+
+    // Applications panelinin modeli: tum uygulamalar, ada gore sirali.
+    readonly property var allApps: {
+        revision
+        const out = []
+        for (const id in entries) {
+            const e = entries[id]
+            if (!e.name) continue
+            out.push({
+                id: e.id, name: e.name,
+                icon: iconFor(e.id, e.icon),
+                macIcon: hasLocalIcon(e.id),
+                exec: e.exec, cls: e.id,
+                category: categoryOf(e)
+            })
+        }
+        out.sort((a, b) => a.name.localeCompare(b.name))
+        return out
+    }
+
+    readonly property var categories: {
+        const seen = {}
+        for (const a of allApps) seen[a.category] = true
+        const out = Object.keys(seen).sort()
+        // "Other" her zaman sonda
+        const i = out.indexOf("Other")
+        if (i >= 0) { out.splice(i, 1); out.push("Other") }
+        return out
+    }
+
     property bool trashFull: false
 
     // Cikti her zaman tek satir ("1" veya "0"); SplitParser bos ciktida
@@ -172,12 +234,13 @@ QtObject {
 
     readonly property var leadingModel: [{
         id:   "aurora.apps",
-        name: "Uygulamalar",
+        name: "Applications",
         icon: iconFor("aurora.apps", "applications-all"),
         macIcon: hasLocalIcon("aurora.apps"),
-        exec: "vicinae toggle || qdbus6 org.kde.plasmashell /PlasmaShell "
-            + "org.kde.PlasmaShell.activateLauncherMenu",
-        cls:  "aurora.apps"
+        // Kendi Applications panelimizi acar (bkz. apps/launcher).
+        exec: "",
+        cls:  "aurora.apps",
+        launcher: true
     }]
 
     readonly property var pinnedModel: {
@@ -301,7 +364,205 @@ QtObject {
         return out
     }
 
-    readonly property var trailingModel: [{
+    // Downloads yigini: macOS'ta copun solunda durur, tiklaninca
+    // klasordeki son dosyalar izgara halinde acilir.
+    property var downloadFiles: []
+    property int downloadRevision: 0
+
+    readonly property Process downloadScan: Process {
+        running: true
+        // Klasor adi yerellestirilmis olabilir (or. "Indirilenler");
+        // XDG kullanici dizinlerinden okunur. Siralama macOS'un
+        // sag tik menusundeki secenege gore yapilir.
+        command: ["sh", "-c", root.downloadCmd]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                for (const l of String(text).split("\n")) {
+                    const n = l.trim()
+                    if (n !== "") out.push(n)
+                }
+                root.downloadFiles = out
+                root.downloadRevision++
+            }
+        }
+    }
+
+    readonly property Timer downloadPoll: Timer {
+        interval: 4000
+        running: true
+        repeat: true
+        onTriggered: downloadScan.running = true
+    }
+
+    // macOS siralama secenekleri. Ad disindakiler zaman damgasina gore;
+    // Linux'ta "eklenme" ve "olusturma" icin en yakin karsiliklar
+    // sirasiyla ctime (durum degisimi) ve birth time'dir.
+    readonly property string downloadCmd: {
+        const s = Settings.stackSort
+        const pre = 'd=$(xdg-user-dir DOWNLOAD 2>/dev/null); '
+                  + '[ -d "$d" ] || d="$HOME/Downloads"; cd "$d" 2>/dev/null || exit 0; '
+        // Klasorler sonunda "/" ile isaretlenir (list gorunumunde ok icin).
+        if (s === "name")
+            return pre + 'ls -1p | LC_ALL=C sort -f | head -40'
+        if (s === "kind")
+            return pre + 'for f in *; do [ -e "$f" ] || continue; '
+                 + 'case "$f" in *.*) e="${f##*.}";; *) e="";; esac; '
+                 + '[ -d "$f" ] && f="$f/"; printf "%s\t%s\n" "$e" "$f"; done '
+                 + '| LC_ALL=C sort -f | cut -f2- | head -40'
+        const key = s === "dateModified" ? "%Y"
+                  : s === "dateCreated"  ? "%W"
+                  : "%Z"      // dateAdded -> ctime
+        return pre + 'for f in *; do [ -e "$f" ] || continue; '
+             + 'n="$f"; [ -d "$f" ] && n="$f/"; '
+             + 'printf "%s\t%s\n" "$(stat -c "' + key + '" "$f" 2>/dev/null)" "$n"; '
+             + 'done | sort -rn | cut -f2- | head -40'
+    }
+
+    onDownloadCmdChanged: downloadScan.running = true
+
+    function refreshDownloads() { downloadScan.running = true }
+
+    // Dosya uzantisina gore ikon adi (freedesktop mime ikonlari).
+    function fileIcon(name) {
+        if (name.endsWith("/")) return "folder"
+        const dot = name.lastIndexOf(".")
+        const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : ""
+        const map = {
+            png: "image-x-generic", jpg: "image-x-generic",
+            jpeg: "image-x-generic", gif: "image-x-generic",
+            webp: "image-x-generic", svg: "image-svg+xml",
+            bmp: "image-x-generic", ico: "image-x-generic",
+            mp4: "video-x-generic", mkv: "video-x-generic",
+            webm: "video-x-generic", mov: "video-x-generic",
+            avi: "video-x-generic",
+            mp3: "audio-x-generic", flac: "audio-x-generic",
+            wav: "audio-x-generic", ogg: "audio-x-generic",
+            m4a: "audio-x-generic",
+            pdf: "application-pdf",
+            zip: "application-zip", tar: "application-x-tar",
+            gz: "application-x-gzip", xz: "application-x-xz",
+            "7z": "application-x-7z-compressed",
+            rar: "application-x-rar",
+            txt: "text-x-generic", md: "text-x-generic",
+            log: "text-x-generic",
+            json: "application-json", xml: "text-xml",
+            html: "text-html", css: "text-css",
+            js: "text-x-javascript", ts: "text-x-typescript",
+            py: "text-x-python", sh: "application-x-shellscript",
+            c: "text-x-csrc", cpp: "text-x-c++src", h: "text-x-chdr",
+            epub: "application-epub+zip",
+            doc: "application-msword", docx: "application-msword",
+            xls: "application-vnd.ms-excel",
+            xlsx: "application-vnd.ms-excel",
+            ppt: "application-vnd.ms-powerpoint",
+            deb: "application-x-deb", rpm: "application-x-rpm",
+            appimage: "application-x-executable",
+            iso: "application-x-cd-image",
+            desktop: "application-x-executable"
+        }
+        // Uzanti yoksa klasor olabilir; ayirt edemedigimiz icin
+        // genel dosya ikonu.
+        return map[ext] || "text-x-generic"
+    }
+
+    function fileIconUrl(name) {
+        return Quickshell.iconPath(fileIcon(name), true)
+            || Quickshell.iconPath("text-x-generic", true)
+    }
+
+    function openDownloadsFolder() {
+        run('d=$(xdg-user-dir DOWNLOAD 2>/dev/null); '
+          + '[ -d "$d" ] || d="$HOME/Downloads"; xdg-open "$d"')
+    }
+
+    function isFolder(name) { return name.endsWith("/") }
+
+    // Yigin icinde alt klasore girme (macOS grid gorunumu).
+    // Bos dizi = koke donuldu.
+    property var stackPath: []
+    property var stackSubFiles: []
+
+    readonly property Process subScan: Process {
+        command: ["sh", "-c", root.subScanCmd]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                for (const l of String(text).split("\n")) {
+                    const n = l.trim()
+                    if (n !== "") out.push(n)
+                }
+                root.stackSubFiles = out
+            }
+        }
+    }
+
+    readonly property string subScanCmd: {
+        if (stackPath.length === 0) return "true"
+        const rel = stackPath.join("").replace(/"/g, '\\"')
+        return 'd=$(xdg-user-dir DOWNLOAD 2>/dev/null); '
+             + '[ -d "$d" ] || d="$HOME/Downloads"; '
+             + 'cd "$d/' + rel + '" 2>/dev/null || exit 0; '
+             + 'ls -1p | LC_ALL=C sort -f | head -40'
+    }
+
+    onSubScanCmdChanged: if (stackPath.length > 0) subScan.running = true
+
+    function stackEnter(folder) {
+        const p = stackPath.slice()
+        p.push(folder)          // sonunda "/" var
+        stackPath = p
+    }
+
+    function stackBack() {
+        const p = stackPath.slice()
+        p.pop()
+        stackPath = p
+        if (p.length === 0) stackSubFiles = []
+    }
+
+    function stackReset() { stackPath = []; stackSubFiles = [] }
+
+    // Panelin gosterecegi liste: kokte downloadFiles, altta stackSubFiles
+    readonly property var stackFiles:
+        stackPath.length === 0 ? downloadFiles : stackSubFiles
+
+    readonly property string stackTitle:
+        stackPath.length === 0
+          ? "Downloads"
+          : stackPath[stackPath.length - 1].slice(0, -1)
+
+    function openStackItem(name) {
+        if (isFolder(name)) { stackEnter(name); return false }
+        const rel = stackPath.join("") + name
+        run('d=$(xdg-user-dir DOWNLOAD 2>/dev/null); '
+          + '[ -d "$d" ] || d="$HOME/Downloads"; '
+          + 'xdg-open "$d/' + rel.replace(/"/g, '\\"') + '"')
+        return true
+    }
+
+    function openDownload(name) {
+        run("d=$(xdg-user-dir DOWNLOAD 2>/dev/null); "
+          + "[ -d \"$d\" ] || d=\"$HOME/Downloads\"; "
+          + "xdg-open \"$d/" + name.replace(/"/g, '\\"') + "\"")
+    }
+
+    readonly property var trailingModel: (Settings.showDownloads ? [{
+        id:   "aurora.downloads",
+        name: "Downloads",
+        // macOS: "Stack" gorunumunde ikon en ustteki dosyayi gosterir,
+        // "Folder" gorunumunde klasor ikonu kalir.
+        icon: (Settings.stackDisplay === "stack"
+               && downloadFiles.length > 0)
+              ? fileIconUrl(downloadFiles[0])
+              : iconFor("aurora.downloads", "folder-download"),
+        macIcon: !(Settings.stackDisplay === "stack"
+                   && downloadFiles.length > 0)
+                 && hasLocalIcon("aurora.downloads"),
+        exec: "",
+        cls:  "aurora.downloads",
+        stack: true
+    }] : []).concat([{
         id:   "aurora.trash",
         name: "Trash",
         icon: trashFull
@@ -310,7 +571,7 @@ QtObject {
         macIcon: hasLocalIcon(trashFull ? "aurora.trash-full" : "aurora.trash"),
         exec: "xdg-open trash:///",
         cls:  "aurora.trash"
-    }]
+    }])
 
     readonly property var model:
         leadingModel.concat(pinnedModel).concat(runningModel)

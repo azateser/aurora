@@ -12,6 +12,8 @@ Item {
     property real arrowAt: -1
     property bool flipX: false
     property bool flipY: false
+    // Menu bar menuleri okla acilmaz; dock menuleri acilir.
+    property bool showArrow: true
     property bool vertEdge: false
     property real arrowTarget: 0
 
@@ -41,6 +43,7 @@ Item {
         model: root.model
         anchorX: root.anchorX
         anchorBottom: root.anchorBottom
+        showArrow: root.showArrow
         arrowAt: root.arrowAt
         flipX: root.flipX
         flipY: root.flipY

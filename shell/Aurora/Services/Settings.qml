@@ -7,6 +7,10 @@ Singleton {
     id: root
 
     property alias dockSize:      data.dockSize
+    property alias stackView:    data.stackView
+    property alias showDownloads: data.showDownloads
+    property alias stackDisplay: data.stackDisplay
+    property alias stackSort:    data.stackSort
     property alias dockMagnify:   data.dockMagnify
     property alias dockMagnifyOn: data.dockMagnifyOn
     property alias dockEdge:      data.dockEdge
@@ -64,6 +68,11 @@ Singleton {
             property bool bounceOnOpen:  true
             property bool showDots:      true
             property bool showRecent:    true
+            // Downloads yigini (macOS sag tik menusu birebir)
+            property bool   showDownloads: true
+            property string stackSort:    "dateAdded"   // name|dateAdded|dateModified|dateCreated|kind
+            property string stackDisplay: "stack"       // stack|folder
+            property string stackView:    "automatic"   // fan|grid|list|automatic
         }
     }
 }

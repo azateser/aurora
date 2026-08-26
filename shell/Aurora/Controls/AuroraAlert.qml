@@ -1,12 +1,28 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
+import Quickshell.Wayland
 import Aurora.Design
 
 // macOS uyari kutusu. Olculer Figma kitinden (Alert / Type=Side-by-side):
 // 260x152, radius 10, padding 16/20/16, bolumler arasi 14.
 // Ikon 64, baslik 13/700, aciklama 11/400, butonlar 110x32 radius 100.
-Item {
+// Tam ekran katman penceresi: dock'un PanelWindow'u yalnizca dock
+// kalinligi kadar oldugu icin icinde acilan uyari ekranin ortasina
+// gelemiyordu.
+PanelWindow {
     id: root
+
+    anchors { top: true; left: true; right: true; bottom: true }
+    color: "transparent"
+    visible: root.open || content.opacity > 0.01
+
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive
+                                           : WlrKeyboardFocus.None
+    // -1: baska pencerelerin rezerve ettigi alani da kapla, aksi halde
+    // karartma dock'un ustunde bitiyor.
+    exclusiveZone: -1
 
     property string title: ""
     property string message: ""
@@ -18,19 +34,25 @@ Item {
     signal accepted()
     signal rejected()
 
-    anchors.fill: parent
-    visible: opacity > 0.01
-    opacity: open ? 1 : 0
-    Behavior on opacity {
-        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-    }
-
-    // Arka planin karartilmasi ve disari tiklamayi yutma
-    MouseArea {
+    // PanelWindow'un opacity'si yok; solma icerideki katmanda yapilir.
+    Item {
+        id: content
         anchors.fill: parent
-        enabled: root.open
-        onClicked: root.rejected()
-    }
+        opacity: root.open ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+        }
+
+        // Arka plani karartir ve disari tiklamayi yutar
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.18)
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.open
+                onClicked: root.rejected()
+            }
+        }
 
     Rectangle {
         id: panel
@@ -160,5 +182,6 @@ Item {
                 }
             }
         }
+    }
     }
 }

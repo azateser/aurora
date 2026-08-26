@@ -62,8 +62,17 @@ Item {
     readonly property real panelW:
         Math.max(Tokens.size.menuMinWidth,
                  content.maxWidth + Tokens.size.menuPadX * 2)
+    // Ekrana sigmayan menuler yukaridan tasiyordu; ust bosluk kadar
+    // yer birakilip icerik kaydirilabilir hale getiriliyor.
+    // Menu ekranin ustune kadar uzayabilir; dock penceresi kisa oldugu
+    // icin parent yerine ekran yuksekligi kullanilir.
+    readonly property real availH:
+        (Quickshell.screens && Quickshell.screens.length > 0
+           ? Quickshell.screens[0].height : 1080)
+        - Tokens.space.sm * 2 - arrowH - Tokens.size.barHeight
+
     readonly property real panelH:
-        content.height + Tokens.size.menuPadY * 2
+        Math.min(content.height + Tokens.size.menuPadY * 2, availH)
 
     readonly property bool sideArrow: root.vertEdge
 
@@ -76,6 +85,7 @@ Item {
     y: root.flipY
          ? anchorBottom
          : Math.max(Tokens.space.sm, anchorBottom - height)
+
 
     readonly property real gw:  panelW
     readonly property real gh:  panelH
@@ -269,9 +279,18 @@ Item {
         x: root.bx
         y: root.by
 
+        // Sigmayan menu kaydirilabilir olur; kesilmez.
+        Flickable {
+            anchors.fill: parent
+            anchors.topMargin: Tokens.size.menuPadY
+            anchors.bottomMargin: Tokens.size.menuPadY
+            contentHeight: content.height
+            interactive: contentHeight > height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
         Column {
             id: content
-            y: Tokens.size.menuPadY
             width: parent.width
 
             readonly property real maxWidth: {
@@ -300,13 +319,17 @@ Item {
                     readonly property string shortcut: modelData.shortcut || ""
                     readonly property bool hasCheck: modelData.checked === true
                     readonly property bool hasWin:   modelData.window === true
+                    // Figma bar menusu ikonlari SF Symbols karakteri
+                    // olarak tasir (CSS'te 'ss15' ozelligiyle).
+                    readonly property string symbol:  modelData.symbol || ""
 
                     readonly property real contentWidth:
                         isSep ? 0
                         : isHeader
                           ? Tokens.size.menuHeaderInset + label.implicitWidth
                             + Tokens.size.menuPadX
-                          : (modelData.window === true
+                          : ((modelData.window === true
+                              || (modelData.symbol || "") !== "")
                                ? Tokens.size.menuLabelX
                                : Tokens.size.menuSymbolX)
                             + label.implicitWidth + Tokens.size.menuPadX
@@ -387,6 +410,27 @@ Item {
                                 + "/../assets/glyphs/checkmark-white.png"
                     }
 
+                    // SF Symbols karakteri ile cizilen ikon.
+                    Text {
+                        x: Tokens.size.menuSymbolX
+                        anchors.verticalCenter: parent.verticalCenter
+                        width:  Tokens.size.menuSymbolW
+                        horizontalAlignment: Text.AlignHCenter
+                        text: row.symbol
+                        visible: row.symbol !== ""
+                        color: ma.containsMouse ? Tokens.color.menuHiliteText
+                                                : Tokens.color.menuLabel
+                        font {
+                            family:    Tokens.font.family
+                            pixelSize: Tokens.size.menuFontSize
+                            // Figma CSS: sembol font-weight 510.
+                            // Varsayilan 400 ile ikonlar cilız kaliyordu.
+                            weight:    Font.Normal
+                            variableAxes: ({ "wght": 510 })
+                            features:  ({ "ss15": 1 })
+                        }
+                    }
+
                     Image {
                         id: winGlyph
                         x: Tokens.size.menuSymbolX
@@ -430,7 +474,8 @@ Item {
                         visible: !row.isSep
                         x: row.isHeader
                              ? Tokens.size.menuHeaderInset
-                             : row.modelData.window === true
+                             : (row.modelData.window === true
+                                || row.symbol !== "")
                                  ? Tokens.size.menuLabelX
                                  : Tokens.size.menuSymbolX
                         anchors.verticalCenter: parent.verticalCenter
@@ -468,6 +513,9 @@ Item {
                             family:    Tokens.font.pick(Tokens.size.menuFontSize)
                             pixelSize: Tokens.size.menuFontSize
                             letterSpacing: Tokens.font.tracking(Tokens.size.menuFontSize)
+                            // Figma CSS: 13px/510
+                            weight:    Font.Normal
+                            variableAxes: ({ "wght": 510 })
                         }
                     }
 
@@ -523,6 +571,7 @@ Item {
                     }
                 }
             }
+        }
         }
     }
 }

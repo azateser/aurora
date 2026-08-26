@@ -180,7 +180,11 @@ PanelWindow {
         + Tokens.size.dockBottomGap + Tokens.size.menuGap
         + Tokens.size.menuMaxWidth + Tokens.size.menuSubWidth
         + Tokens.space.xl
-        : Tokens.size.menuMaxRows * Tokens.size.menuRowHeight
+        // Menu yuksekligi sabit satir sayisindan degil, acik menunun
+        // KENDI yuksekliginden gelir; Downloads menusu 17 satir ve
+        // menuMaxRows (9) ile hesaplanan pencere ona yetmiyordu.
+        : (menu.open ? menu.panelH : Tokens.size.menuMaxRows
+                                   * Tokens.size.menuRowHeight)
         + Tokens.size.menuPadY * 2 + Tokens.size.menuGap
         + dock.padY * 2 + dock.base
         + Tokens.size.dockBottomGap + Tokens.space.xl
@@ -220,6 +224,9 @@ PanelWindow {
     }
 
     property var apps: Apps.model
+    signal emptyTrashRequested()
+    signal launcherRequested()
+
     readonly property int splitAt: Apps.splitAt
 
     // Kullanici ayari tasarim px'i cinsinden; arayuz olcegi uzerine biner.
@@ -286,6 +293,50 @@ PanelWindow {
             { label: "Show in File Manager", kind: "item",
               act: "reveal" }
         ]
+
+        // Downloads yigini - macOS sag tik menusu birebir
+        if (app.stack === true) {
+            const S = Settings
+            menu.model = [
+                { label: "Sort by", kind: "header" },
+                { label: "Name",          kind: "item", act: "sort:name",
+                  checked: S.stackSort === "name" },
+                { label: "Date Added",    kind: "item", act: "sort:dateAdded",
+                  checked: S.stackSort === "dateAdded" },
+                { label: "Date Modified", kind: "item", act: "sort:dateModified",
+                  checked: S.stackSort === "dateModified" },
+                { label: "Date Created",  kind: "item", act: "sort:dateCreated",
+                  checked: S.stackSort === "dateCreated" },
+                { label: "Kind",          kind: "item", act: "sort:kind",
+                  checked: S.stackSort === "kind" },
+                { kind: "separator" },
+                { label: "Display as", kind: "header" },
+                { label: "Folder", kind: "item", act: "disp:folder",
+                  checked: S.stackDisplay === "folder" },
+                { label: "Stack",  kind: "item", act: "disp:stack",
+                  checked: S.stackDisplay === "stack" },
+                { kind: "separator" },
+                { label: "View content as", kind: "header" },
+                { label: "Fan",       kind: "item", act: "view:fan",
+                  checked: S.stackView === "fan" },
+                { label: "Grid",      kind: "item", act: "view:grid",
+                  checked: S.stackView === "grid" },
+                { label: "List",      kind: "item", act: "view:list",
+                  checked: S.stackView === "list" },
+                { label: "Automatic", kind: "item", act: "view:automatic",
+                  checked: S.stackView === "automatic" },
+                { kind: "separator" },
+                { label: "Options", kind: "item", submenu: [
+                    { label: "Remove from Dock", kind: "item",
+                      act: "stackremove" }
+                ] },
+                { kind: "separator" },
+                { label: "Open \"Downloads\"", kind: "item",
+                  act: "opendownloads" }
+            ]
+            showMenuAt(i)
+            return
+        }
 
         if (app.cls === "aurora.trash") {
             menu.model = [
@@ -380,6 +431,11 @@ PanelWindow {
         const app = apps[menuIndex]
         menu.open = false
 
+        const a = entry.act
+        if (a.indexOf("sort:") === 0) { Settings.stackSort = a.slice(5); return }
+        if (a.indexOf("disp:") === 0) { Settings.stackDisplay = a.slice(5); return }
+        if (a.indexOf("view:") === 0) { Settings.stackView = a.slice(5); return }
+
         switch (entry.act) {
             case "pin":
                 if (app.temporary) Apps.addToDock(app.id)
@@ -397,9 +453,15 @@ PanelWindow {
             case "focuswin":  Apps.focusWindow(entry.uuid); break
             case "newwin":    Apps.newWindow(app);          break
             case "aurora":    AuroraApps.open(app.id);    break
-            case "emptytrash": trashAlert.open = true;     break
+            case "emptytrash": dock.emptyTrashRequested(); break
+            case "opendownloads": Apps.openDownloadsFolder(); break
+            case "stackremove": Settings.showDownloads = false; break
 
             case "open":
+                if (app.launcher === true) {
+                    dock.launcherRequested()
+                    break
+                }
                 if (Apps.activate(app)) menuIndex >= 0
                                         && (dock.bounceRaw = menuIndex)
                 break
@@ -808,6 +870,38 @@ PanelWindow {
                         asynchronous: true
                     }
 
+                    // macOS: yigin ikonu tek dosya degil, arkada birkac
+                    // ogenin gorundugu bir kume. Stack gorunumunde ustteki
+                    // dosya onde, sonraki ikisi hafif kaydirilmis arkada.
+                    Repeater {
+                        model: (slot.modelData.stack === true
+                                && Settings.stackDisplay === "stack")
+                               ? Math.min(2, Math.max(0,
+                                   Apps.downloadFiles.length - 1))
+                               : 0
+
+                        Image {
+                            required property int index
+
+                            anchors.centerIn: parent
+                            anchors.horizontalCenterOffset:
+                                (index + 1) * parent.width * 0.045
+                            anchors.verticalCenterOffset:
+                                (index + 1) * parent.height * 0.045
+                            z: -index - 1
+                            width:  iconImg.width  * (1 - (index + 1) * 0.07)
+                            height: iconImg.height * (1 - (index + 1) * 0.07)
+                            opacity: 1 - (index + 1) * 0.18
+                            source: Apps.fileIconUrl(
+                                Apps.downloadFiles[index + 1] || "")
+                            sourceSize.width:  256
+                            sourceSize.height: 256
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            asynchronous: true
+                        }
+                    }
+
                     Image {
                         id: iconImg
                         anchors.centerIn: parent
@@ -898,19 +992,13 @@ PanelWindow {
 
     }
 
-    // macOS: cop bosaltmadan once onay sorar.
-    AuroraAlert {
-        id: trashAlert
-        z: 200
-        title: "Are you sure you want to permanently erase "
-             + "the items in the Trash?"
-        message: "You can't undo this action."
-        acceptText: "Empty Trash"
-        cancelText: "Cancel"
-        iconSource: "file://" + Quickshell.shellDir
-                  + "/../assets/icons/aurora.trash-full.png"
-        onAccepted: { Apps.emptyTrash(); open = false }
-        onRejected: open = false
+    // Yigin dock penceresine sigmaz (pencere yalnizca dock kalinligi
+    // kadar); shell koku kendi katmaninda aciyor.
+    signal stackRequested(real cx, real topY)
+
+    function toggleStack(i) {
+        Apps.refreshDownloads()
+        dock.stackRequested(plate.x + centerOf(order(i)), plate.y)
     }
 
     ContextMenu {
@@ -1285,7 +1373,9 @@ PanelWindow {
                 pressY = 0
                 if (hit >= 0) {
                     const item = dock.apps[hit]
-                    if (Apps.activate(item)) dock.bounceRaw = hit
+                    if (item.launcher === true) dock.launcherRequested()
+                    else if (item.stack === true) dock.toggleStack(hit)
+                    else if (Apps.activate(item)) dock.bounceRaw = hit
                 }
                 return
             }

@@ -24,11 +24,11 @@ Item {
     readonly property real boxW: kind === "apple"  ? Tokens.size.barIconAppleW
                               : kind === "wifi"   ? Tokens.size.barIconWifiW
                               : kind === "search" ? Tokens.size.barIconSearch
-                                                  : Tokens.size.barIconControl
+                                                  : Tokens.size.barIconControlW
     readonly property real boxH: kind === "apple"  ? Tokens.size.barIconAppleH
                               : kind === "wifi"   ? Tokens.size.barIconWifiH
                               : kind === "search" ? Tokens.size.barIconSearch
-                                                  : Tokens.size.barIconControl
+                                                  : Tokens.size.barIconControlH
 
     implicitWidth:  boxW
     implicitHeight: boxH
@@ -36,6 +36,9 @@ Item {
     Image {
         id: glyph
         anchors.centerIn: parent
+        // Figma CSS: Apple logosu dikeyde 1.5px yukarida durur.
+        anchors.verticalCenterOffset: root.kind === "apple"
+            ? -Tokens.size.barIconAppleDy : 0
 
         width:  root.boxW
         height: root.boxH
