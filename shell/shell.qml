@@ -51,11 +51,10 @@ ShellRoot {
     // katmaninda; dock'un penceresi yalnizca dock kalinligi kadar.
     AuroraAlert {
         id: trashAlert
-        title: "Are you sure you want to permanently erase "
-             + "the items in the Trash?"
-        message: "You can't undo this action."
-        acceptText: "Empty Trash"
-        cancelText: "Cancel"
+        title: I18n.tr("trash.confirm.title")
+        message: I18n.tr("trash.confirm.message")
+        acceptText: I18n.tr("trash.empty")
+        cancelText: I18n.tr("common.cancel")
         iconSource: "file://" + Quickshell.shellDir
                   + "/../assets/icons/aurora.trash-full.png"
         onAccepted: { Apps.emptyTrash(); open = false }

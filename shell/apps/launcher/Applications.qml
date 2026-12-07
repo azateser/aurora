@@ -207,7 +207,7 @@ PanelWindow {
                             anchors.fill: parent
                             visible: search.text === ""
                             verticalAlignment: Text.AlignVCenter
-                            text: "Search"
+                            text: I18n.tr("common.search")
                             color: Tokens.color.textTertiary
                             font: search.font
                         }
@@ -256,7 +256,8 @@ PanelWindow {
                                 Text {
                                     id: chipText
                                     anchors.centerIn: parent
-                                    text: modelData === "" ? "All" : modelData
+                                    text: modelData === "" ? I18n.tr("launcher.all")
+                                          : I18n.tr("launcher.category." + modelData)
                                     color: parent.active ? "#ffffff"
                                                          : Tokens.color.menuLabel
                                     font {
@@ -282,7 +283,7 @@ PanelWindow {
                     spacing: Tokens.size.appsGap
 
                     Text {
-                        text: "Suggestions"
+                        text: I18n.tr("launcher.suggestions")
                         color: Tokens.color.textSecondary
                         font {
                             family: Tokens.font.pick(Tokens.size.appsChipFont)

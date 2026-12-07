@@ -36,7 +36,7 @@ FloatingWindow {
 
     visible: false
 
-    title: "System Settings"
+    title: I18n.tr("settings.title")
     readonly property int bleed: Tokens.size.windowShadowBleed
 
     implicitWidth:  Tokens.size.setWindowW + bleed * 2
@@ -47,11 +47,11 @@ FloatingWindow {
     color: "transparent"
 
     readonly property var sections: [
-        [ { id: "desktop-dock", name: "Desktop & Dock", glyph: "dock", ready: true } ],
-        [ { id: "appearance", name: "Appearance",      glyph: "look",  ready: false },
-          { id: "wallpaper",  name: "Wallpaper", glyph: "wall",  ready: false },
-          { id: "display",    name: "Displays",     glyph: "disp",  ready: false } ],
-        [ { id: "general",    name: "General",        glyph: "gear",  ready: false } ]
+        [ { id: "desktop-dock", name: I18n.tr("settings.desktopDock"), glyph: "dock", ready: true } ],
+        [ { id: "appearance", name: I18n.tr("settings.appearance"),      glyph: "look",  ready: false },
+          { id: "wallpaper",  name: I18n.tr("settings.wallpaper"), glyph: "wall",  ready: false },
+          { id: "display",    name: I18n.tr("settings.displays"),     glyph: "disp",  ready: false } ],
+        [ { id: "general",    name: I18n.tr("settings.general"),        glyph: "gear",  ready: false } ]
     ]
 
     function paneTitle(id) {

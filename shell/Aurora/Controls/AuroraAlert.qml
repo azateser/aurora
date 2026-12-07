@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Aurora.Design
+import Aurora.Services
 
 // macOS uyari kutusu. Olculer Figma kitinden (Alert / Type=Side-by-side):
 // 260x152, radius 10, padding 16/20/16, bolumler arasi 14.
@@ -26,8 +27,8 @@ PanelWindow {
 
     property string title: ""
     property string message: ""
-    property string acceptText: "OK"
-    property string cancelText: "Cancel"
+    property string acceptText: I18n.tr("common.ok")
+    property string cancelText: I18n.tr("common.cancel")
     property url iconSource: ""
     property bool open: false
 

@@ -1,11 +1,12 @@
 import QtQuick
 import Aurora.Design
+import Aurora.Services
 
 Rectangle {
     id: root
 
     property alias text: input.text
-    property string placeholder: "Search"
+    property string placeholder: I18n.tr("common.search")
 
     implicitHeight: Tokens.size.searchHeight
     radius: height / 2

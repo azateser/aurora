@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Aurora.Design
+import Aurora.Services
 import "../components"
 
 // Menu bar. Olculer Figma macOS 27 kitinin 1512px masaustu frame'inden
@@ -144,21 +145,21 @@ PanelWindow {
     // de ayni yontemi kullaniyor. Kod noktalari fontun PUA bloklari
     // izgara halinde render edilip gorsel olarak dogrulandi.
     readonly property var appleMenuModel: [
-        { label: "Bu Mac Hakkinda",    symbol: "\u{100174}" },
+        { label: I18n.tr("bar.about"),    symbol: "\u{100174}" },
         { kind: "separator" },
-        { label: "Sistem Ayarlari...", symbol: "\u{10035F}" },
-        { label: "App Store...",       symbol: "\u{100215}", enabled: false },
+        { label: I18n.tr("bar.settings"), symbol: "\u{10035F}" },
+        { label: I18n.tr("bar.store"),       symbol: "\u{100215}", enabled: false },
         { kind: "separator" },
-        { label: "Son Ogeler",         kind: "submenu" },
+        { label: I18n.tr("bar.recents"),         kind: "submenu" },
         { kind: "separator" },
-        { label: "Cikmaya Zorla...",   symbol: "\u{100060}", shortcut: "⌥⌘⎋" },
+        { label: I18n.tr("bar.forceQuit"),   symbol: "\u{100060}", shortcut: "⌥⌘⎋" },
         { kind: "separator" },
-        { label: "Uyku",               symbol: "\u{1001B9}" },
-        { label: "Yeniden Baslat...",  symbol: "\u{1001A7}" },
-        { label: "Kapat...",           symbol: "\u{1001A8}" },
+        { label: I18n.tr("bar.sleep"),               symbol: "\u{1001B9}" },
+        { label: I18n.tr("bar.restart"),  symbol: "\u{1001A7}" },
+        { label: I18n.tr("bar.shutdown"),           symbol: "\u{1001A8}" },
         { kind: "separator" },
-        { label: "Ekrani Kilitle",     symbol: "\u{1003A0}", shortcut: "⌃⌘Q" },
-        { label: "Oturumu Kapat...",   symbol: "\u{10026E}", shortcut: "⇧⌘Q" }
+        { label: I18n.tr("bar.lock"),     symbol: "\u{1003A0}", shortcut: "⌃⌘Q" },
+        { label: I18n.tr("bar.logout"),   symbol: "\u{10026E}", shortcut: "⇧⌘Q" }
     ]
 
     function toggleAppleMenu(item) {
@@ -224,7 +225,7 @@ PanelWindow {
             // Uygulama menuleri. Figma: File, Edit, View, Item, Window, Help
             // Figma CSS: her menu ogesi "Body/Emphasized", weight 590.
             Repeater {
-                model: ["File", "Edit", "View", "Item", "Window", "Help"]
+                model: [I18n.tr("bar.file"), I18n.tr("bar.edit"), I18n.tr("bar.view"), I18n.tr("bar.item"), I18n.tr("bar.window"), I18n.tr("bar.help")]
 
                 BarItem {
                     required property string modelData
