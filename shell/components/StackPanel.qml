@@ -198,7 +198,7 @@ PanelWindow {
                 anchors { left: parent.left
                           leftMargin: Tokens.size.stackIconGap
                           verticalCenter: parent.verticalCenter }
-                text: root.truncated ? "More in Finder" : "Open in Finder"
+                text: root.truncated ? I18n.tr("stack.more") : I18n.tr("stack.open")
                 color: Tokens.color.menuLabel
                 font {
                     family: Tokens.font.pick(Tokens.size.stackFont)
@@ -285,7 +285,7 @@ PanelWindow {
 
             Text {
                 anchors.centerIn: parent
-                text: root.truncated ? "More in Finder" : "Open in Finder"
+                text: root.truncated ? I18n.tr("stack.more") : I18n.tr("stack.open")
                 color: Tokens.color.menuLabel
                 font {
                     family: Tokens.font.pick(Tokens.size.stackFont)

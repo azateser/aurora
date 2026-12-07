@@ -24,7 +24,7 @@ Flickable {
         Text {
             topPadding: 0
             bottomPadding: -Tokens.space.sm
-            text: "Dock"
+            text: I18n.tr("settings.dock")
             color: Tokens.color.text
             font {
                 family:    Tokens.font.pick(Tokens.font.body)
@@ -46,7 +46,7 @@ Flickable {
                     spacing: Tokens.space.sm
 
                     Text {
-                        text: "Size"
+                        text: I18n.tr("settings.size")
                         color: Tokens.color.text
                         font {
                             family:    Tokens.font.pick(Tokens.font.body)
@@ -69,7 +69,7 @@ Flickable {
 
                         Text {
                             id: minLabel
-                            text: "Small"
+                            text: I18n.tr("settings.small")
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -79,7 +79,7 @@ Flickable {
                         }
                         Text {
                             anchors.right: parent.right
-                            text: "Large"
+                            text: I18n.tr("settings.large")
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -95,7 +95,7 @@ Flickable {
                     spacing: Tokens.space.sm
 
                     Text {
-                        text: "Magnification"
+                        text: I18n.tr("settings.magnification")
                         color: Tokens.color.text
                         font {
                             family:    Tokens.font.pick(Tokens.font.body)
@@ -126,7 +126,7 @@ Flickable {
 
                         Text {
                             id: offLabel
-                            text: "Off"
+                            text: I18n.tr("settings.off")
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -136,7 +136,7 @@ Flickable {
                         }
                         Text {
                             x: offLabel.width + Tokens.space.sm
-                            text: "Small"
+                            text: I18n.tr("settings.small")
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -146,7 +146,7 @@ Flickable {
                         }
                         Text {
                             anchors.right: parent.right
-                            text: "Large"
+                            text: I18n.tr("settings.large")
                             color: Tokens.color.textSecondary
                             font {
                                 family:    Tokens.font.pick(Tokens.font.caption)
@@ -164,12 +164,12 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Position on screen"
+                label: I18n.tr("settings.position")
 
                 AuroraPopup {
                     overlay: root.overlay
                     readonly property var keys: ["left", "bottom", "right", "top"]
-                    options: ["Left", "Bottom", "Right", "Top"]
+                    options: [I18n.tr("settings.left"), I18n.tr("settings.bottom"), I18n.tr("settings.right"), I18n.tr("settings.top")]
                     current: Math.max(0, keys.indexOf(Settings.dockEdge))
                     onPicked: i => Settings.dockEdge = keys[i]
                 }
@@ -177,12 +177,12 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Minimize windows using"
+                label: I18n.tr("settings.minimizeUsing")
 
                 AuroraPopup {
                     overlay: root.overlay
                     readonly property var keys: ["genie", "scale", "squash"]
-                    options: ["Genie Effect", "Scale Effect", "Squash Effect"]
+                    options: [I18n.tr("settings.genie"), I18n.tr("settings.scale"), I18n.tr("settings.squash")]
                     current: Math.max(0, keys.indexOf(Settings.minimizeFx))
                     onPicked: i => Settings.minimizeFx = keys[i]
                 }
@@ -190,13 +190,13 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Double-click title bar to"
+                label: I18n.tr("settings.doubleClick")
 
                 AuroraPopup {
                     overlay: root.overlay
                     readonly property var keys:
                         ["Maximize", "Minimize", "Shade", "Nothing"]
-                    options: ["Zoom", "Minimize", "Shade", "Do Nothing"]
+                    options: [I18n.tr("settings.zoom"), I18n.tr("settings.minimize"), I18n.tr("settings.shade"), I18n.tr("settings.nothing")]
                     current: Math.max(0, keys.indexOf(Settings.titleDblClick))
                     onPicked: i => Settings.titleDblClick = keys[i]
                 }
@@ -204,7 +204,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Minimize windows into application icon"
+                label: I18n.tr("settings.minToIcon")
 
                 AuroraToggle {
                     checked: Settings.minToIcon
@@ -214,7 +214,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Automatically hide and show the Dock"
+                label: I18n.tr("settings.autoHide")
 
                 AuroraToggle {
                     checked: Settings.autoHide
@@ -224,7 +224,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Animate opening applications"
+                label: I18n.tr("settings.bounce")
 
                 AuroraToggle {
                     checked: Settings.bounceOnOpen
@@ -234,7 +234,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Show indicators for open applications"
+                label: I18n.tr("settings.indicators")
 
                 AuroraToggle {
                     checked: Settings.showDots
@@ -244,7 +244,7 @@ Flickable {
 
             ListRow {
                 width: parent.width
-                label: "Show suggested and recent apps in Dock"
+                label: I18n.tr("settings.recent")
                 showSeparator: false
 
                 AuroraToggle {

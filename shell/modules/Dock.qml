@@ -286,11 +286,11 @@ PanelWindow {
         const running = Apps.isRunning(app)
 
         const opts = [
-            { label: "Keep in Dock", kind: "item",
+            { label: I18n.tr("dock.keep"), kind: "item",
               checked: !app.temporary && Apps.isPinned(app), act: "pin" },
-            { label: "Open at Login", kind: "item",
+            { label: I18n.tr("dock.login"), kind: "item",
               checked: Apps.isAutostart(app), act: "autostart" },
-            { label: "Show in File Manager", kind: "item",
+            { label: I18n.tr("dock.showInFileManager"), kind: "item",
               act: "reveal" }
         ]
 
@@ -298,40 +298,40 @@ PanelWindow {
         if (app.stack === true) {
             const S = Settings
             menu.model = [
-                { label: "Sort by", kind: "header" },
-                { label: "Name",          kind: "item", act: "sort:name",
+                { label: I18n.tr("dock.sortBy"), kind: "header" },
+                { label: I18n.tr("dock.name"),          kind: "item", act: "sort:name",
                   checked: S.stackSort === "name" },
-                { label: "Date Added",    kind: "item", act: "sort:dateAdded",
+                { label: I18n.tr("dock.dateAdded"),    kind: "item", act: "sort:dateAdded",
                   checked: S.stackSort === "dateAdded" },
-                { label: "Date Modified", kind: "item", act: "sort:dateModified",
+                { label: I18n.tr("dock.dateModified"), kind: "item", act: "sort:dateModified",
                   checked: S.stackSort === "dateModified" },
-                { label: "Date Created",  kind: "item", act: "sort:dateCreated",
+                { label: I18n.tr("dock.dateCreated"),  kind: "item", act: "sort:dateCreated",
                   checked: S.stackSort === "dateCreated" },
-                { label: "Kind",          kind: "item", act: "sort:kind",
+                { label: I18n.tr("dock.kind"),          kind: "item", act: "sort:kind",
                   checked: S.stackSort === "kind" },
                 { kind: "separator" },
-                { label: "Display as", kind: "header" },
-                { label: "Folder", kind: "item", act: "disp:folder",
+                { label: I18n.tr("dock.displayAs"), kind: "header" },
+                { label: I18n.tr("dock.folder"), kind: "item", act: "disp:folder",
                   checked: S.stackDisplay === "folder" },
-                { label: "Stack",  kind: "item", act: "disp:stack",
+                { label: I18n.tr("dock.stack"),  kind: "item", act: "disp:stack",
                   checked: S.stackDisplay === "stack" },
                 { kind: "separator" },
-                { label: "View content as", kind: "header" },
-                { label: "Fan",       kind: "item", act: "view:fan",
+                { label: I18n.tr("dock.viewContentAs"), kind: "header" },
+                { label: I18n.tr("dock.fan"),       kind: "item", act: "view:fan",
                   checked: S.stackView === "fan" },
-                { label: "Grid",      kind: "item", act: "view:grid",
+                { label: I18n.tr("dock.grid"),      kind: "item", act: "view:grid",
                   checked: S.stackView === "grid" },
-                { label: "List",      kind: "item", act: "view:list",
+                { label: I18n.tr("dock.list"),      kind: "item", act: "view:list",
                   checked: S.stackView === "list" },
-                { label: "Automatic", kind: "item", act: "view:automatic",
+                { label: I18n.tr("dock.automatic"), kind: "item", act: "view:automatic",
                   checked: S.stackView === "automatic" },
                 { kind: "separator" },
-                { label: "Options", kind: "item", submenu: [
-                    { label: "Remove from Dock", kind: "item",
+                { label: I18n.tr("dock.options"), kind: "item", submenu: [
+                    { label: I18n.tr("dock.remove"), kind: "item",
                       act: "stackremove" }
                 ] },
                 { kind: "separator" },
-                { label: "Open \"Downloads\"", kind: "item",
+                { label: I18n.tr("dock.openDownloads"), kind: "item",
                   act: "opendownloads" }
             ]
             showMenuAt(i)
@@ -340,8 +340,8 @@ PanelWindow {
 
         if (app.cls === "aurora.trash") {
             menu.model = [
-                { label: "Open", kind: "item", act: "open" },
-                { label: "Empty Trash", kind: "item",
+                { label: I18n.tr("common.open"), kind: "item", act: "open" },
+                { label: I18n.tr("trash.empty"), kind: "item",
                   act: "emptytrash", enabled: Apps.trashFull }
             ]
             showMenuAt(i)
@@ -366,29 +366,29 @@ PanelWindow {
         }
 
         if (AuroraApps.isAurora(app.id)) {
-            items.push({ label: "Aurora Settings", kind: "item", act: "aurora" })
+            items.push({ label: I18n.tr("dock.settings"), kind: "item", act: "aurora" })
             items.push({ kind: "separator" })
         }
 
         if (running) {
-            items.push({ label: "New Window", kind: "item", act: "newwin" })
-            items.push({ label: "Show All Windows", kind: "item",
+            items.push({ label: I18n.tr("dock.newWindow"), kind: "item", act: "newwin" })
+            items.push({ label: I18n.tr("dock.showAllWindows"), kind: "item",
                          act: "showall" })
             items.push({ kind: "separator" })
-            items.push({ label: "Options", kind: "item", submenu: opts })
+            items.push({ label: I18n.tr("dock.options"), kind: "item", submenu: opts })
             items.push({ kind: "separator" })
-            items.push({ label: "Hide", kind: "item", act: "hide" })
-            items.push({ label: "Quit",   kind: "item", act: "quit" })
+            items.push({ label: I18n.tr("common.hide"), kind: "item", act: "hide" })
+            items.push({ label: I18n.tr("common.quit"),   kind: "item", act: "quit" })
         } else if (Apps.isLaunching(app)) {
-            items.push({ label: "Options", kind: "item", submenu: opts })
+            items.push({ label: I18n.tr("dock.options"), kind: "item", submenu: opts })
             items.push({ kind: "separator" })
-            items.push({ label: "Quit", kind: "item", act: "quit" })
+            items.push({ label: I18n.tr("common.quit"), kind: "item", act: "quit" })
         } else {
-            items.push({ label: "Open", kind: "item", act: "open" })
-            items.push({ label: "Recents", kind: "item",
+            items.push({ label: I18n.tr("common.open"), kind: "item", act: "open" })
+            items.push({ label: I18n.tr("dock.recents"), kind: "item",
                          enabled: false })
             items.push({ kind: "separator" })
-            items.push({ label: "Options", kind: "item", submenu: opts })
+            items.push({ label: I18n.tr("dock.options"), kind: "item", submenu: opts })
         }
 
         menu.model = items

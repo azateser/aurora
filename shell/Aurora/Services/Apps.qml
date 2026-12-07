@@ -36,7 +36,35 @@ QtObject {
               for f in "$d"/*.desktop; do
                 [ -f "$f" ] || continue
                 id=$(basename "$f" .desktop)
-                name=$(grep -m1 '^Name=' "$f" | cut -d= -f2-)
+                name=$(awk -v loc="$(printenv LC_ALL || true)" -v msg="$(printenv LC_MESSAGES || true)" -v lang="$(printenv LANG || true)" '
+                    BEGIN {
+                        if (loc == "") loc = msg
+                        if (loc == "") loc = lang
+                        modifier = ""
+                        pos = index(loc, "@")
+                        if (pos) { modifier = substr(loc, pos); loc = substr(loc, 1, pos-1) }
+                        sub(/[.].*$/, "", loc)
+                        language = loc
+                        sub(/_.*/, "", language)
+                        if (loc == "C" || loc == "POSIX") loc = language = ""
+                    }
+                    /^[[]/ {
+                        if (inside) exit
+                        inside = ($0 == "[Desktop Entry]")
+                        next
+                    }
+                    inside && /^Name(=|[[])/ {
+                        eq = index($0, "=")
+                        if (eq) names[substr($0, 1, eq-1)] = substr($0, eq+1)
+                    }
+                    END {
+                        if (loc != "" && modifier != "" && names["Name[" loc modifier "]"] != "") print names["Name[" loc modifier "]"]
+                        else if (loc != "" && names["Name[" loc "]"] != "") print names["Name[" loc "]"]
+                        else if (language != "" && modifier != "" && names["Name[" language modifier "]"] != "") print names["Name[" language modifier "]"]
+                        else if (language != "" && names["Name[" language "]"] != "") print names["Name[" language "]"]
+                        else print names["Name"]
+                    }
+                ' "$f")
                 icon=$(grep -m1 '^Icon=' "$f" | cut -d= -f2-)
                 exe=$(grep -m1 '^Exec=' "$f" | cut -d= -f2-)
                 nodisp=$(grep -m1 '^NoDisplay=' "$f" | cut -d= -f2-)
@@ -171,7 +199,7 @@ QtObject {
             const e = entries[id]
             if (!e.name) continue
             out.push({
-                id: e.id, name: e.name,
+                id: e.id, name: AuroraApps.isAurora(e.id) ? AuroraApps.registry[e.id].name : e.name,
                 icon: iconFor(e.id, e.icon),
                 macIcon: hasLocalIcon(e.id),
                 exec: e.exec, cls: e.id,
@@ -234,7 +262,7 @@ QtObject {
 
     readonly property var leadingModel: [{
         id:   "aurora.apps",
-        name: "Applications",
+        name: I18n.tr("dock.tooltip.applications"),
         icon: iconFor("aurora.apps", "applications-all"),
         macIcon: hasLocalIcon("aurora.apps"),
         // Kendi Applications panelimizi acar (bkz. apps/launcher).
@@ -255,7 +283,7 @@ QtObject {
             if (removed[e.id]) continue
             out.push({
                 id:   e.id,
-                name: e.name,
+                name: AuroraApps.isAurora(e.id) ? AuroraApps.registry[e.id].name : e.name,
                 icon: iconFor(e.id, e.icon),
                 macIcon: hasLocalIcon(e.id),
                 exec: e.exec,
@@ -331,7 +359,7 @@ QtObject {
             if (!bin || seenBins[bin]) continue
             seenBins[bin] = true
             const item = {
-                id: e.id, name: e.name,
+                id: e.id, name: AuroraApps.isAurora(e.id) ? AuroraApps.registry[e.id].name : e.name,
                 icon: iconFor(e.id, e.icon),
                 macIcon: hasLocalIcon(e.id),
                 exec: e.exec, cls: e.id, temporary: true
@@ -529,7 +557,7 @@ QtObject {
 
     readonly property string stackTitle:
         stackPath.length === 0
-          ? "Downloads"
+          ? I18n.tr("dock.tooltip.downloads")
           : stackPath[stackPath.length - 1].slice(0, -1)
 
     function openStackItem(name) {
@@ -549,7 +577,7 @@ QtObject {
 
     readonly property var trailingModel: (Settings.showDownloads ? [{
         id:   "aurora.downloads",
-        name: "Downloads",
+        name: I18n.tr("dock.tooltip.downloads"),
         // macOS: "Stack" gorunumunde ikon en ustteki dosyayi gosterir,
         // "Folder" gorunumunde klasor ikonu kalir.
         icon: (Settings.stackDisplay === "stack"
@@ -564,7 +592,7 @@ QtObject {
         stack: true
     }] : []).concat([{
         id:   "aurora.trash",
-        name: "Trash",
+        name: I18n.tr("dock.tooltip.trash"),
         icon: trashFull
               ? iconFor("aurora.trash-full", "user-trash-full")
               : iconFor("aurora.trash", "user-trash"),
